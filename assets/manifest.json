@@ -1,0 +1,29 @@
+{
+  "assets": [
+    {
+      "id": "deepora-favicon",
+      "path": "public/favicon.svg",
+      "source": "Authored in this repository for Deepora",
+      "license": "Project-authored"
+    },
+    {
+      "id": "instrument-serif",
+      "path": "@fontsource/instrument-serif@5.3.1",
+      "source": "Fontsource package; self-hosted by Vite",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "ibm-plex-sans",
+      "path": "@fontsource/ibm-plex-sans@5.3.1",
+      "source": "Fontsource package; self-hosted by Vite",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "ibm-plex-mono",
+      "path": "@fontsource/ibm-plex-mono@5.3.2",
+      "source": "Fontsource package; self-hosted by Vite",
+      "license": "SIL Open Font License 1.1"
+    }
+  ],
+  "externalModelAssets": []
+}

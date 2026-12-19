@@ -1,0 +1,63 @@
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --spacing: 4px;
+
+  --color-ocean-ink: #02070b;
+  --color-depth-surface: #68e8d8;
+  --color-depth-200m: #2aa29a;
+  --color-depth-1000m: #185761;
+  --color-depth-4000m: #0c3742;
+  --color-depth-6000m: #082530;
+  --color-depth-10935m: #02070b;
+  --color-zone-epipelagic: #68e8d8;
+  --color-zone-mesopelagic: #185761;
+  --color-zone-bathypelagic: #0c3742;
+  --color-zone-abyssopelagic: #082530;
+  --color-zone-hadalpelagic: #02070b;
+  --color-accent: #68e8d8;
+  --color-text-primary: #eff8f5;
+  --color-text-muted: #adbfbe;
+  --color-hairline: rgb(206 238 232 / 22%);
+  --color-glass-panel: rgb(2 11 15 / 78%);
+  --color-emission-amber: #f2ba70;
+  --color-emission-magenta: #db759b;
+  --color-emission-green: #a7d884;
+
+  --font-display: 'Instrument Serif', 'Iowan Old Style', serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-data: 'IBM Plex Mono', monospace;
+
+  --text-display: clamp(4rem, 10vw, 9rem);
+  --text-heading: clamp(2.25rem, 5vw, 4.5rem);
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-readout: clamp(1rem, 1.8vw, 1.25rem);
+  --text-label: 0.6875rem;
+
+  --radius-panel: 2px;
+  --radius-control: 2px;
+}
+
+:root {
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  --line-height-tight: 1.05;
+  --line-height-body: 1.55;
+}
