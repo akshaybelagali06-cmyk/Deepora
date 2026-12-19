@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { QUALITY_SETTINGS } from '../config/quality'
-import { createQualityState, sampleQuality } from '../lib/quality'
+import { createQualityState, resetQualityWindow, sampleQuality } from '../lib/quality'
 import type { QualityTier } from '../types/quality-tier'
 
 interface QualityControllerProps {
@@ -13,10 +13,15 @@ const WARMUP_MS = 2_000
 
 export function QualityController({ tier, onTierChange }: QualityControllerProps) {
   const setDpr = useThree((state) => state.setDpr)
-  const qualityStateRef = useRef(createQualityState())
+  const qualityStateRef = useRef(createQualityState(tier))
   const warmupMsRef = useRef(0)
 
   useEffect(() => {
+    if (qualityStateRef.current.tier !== tier) {
+      qualityStateRef.current.tier = tier
+      resetQualityWindow(qualityStateRef.current)
+    }
+
     const cap = QUALITY_SETTINGS[tier].devicePixelRatioMax
     setDpr(Math.min(window.devicePixelRatio || 1, cap))
   }, [setDpr, tier])

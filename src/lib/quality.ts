@@ -10,6 +10,60 @@ export interface QualityState {
 export const INITIAL_QUALITY_TIER: QualityTier = 'medium'
 export const MAX_SAMPLE_DELTA_MS = 1_000
 
+export interface DeviceQualityCapabilities {
+  hardwareConcurrency?: number
+  deviceMemory?: number
+  supportsHdrTargets?: boolean
+}
+
+const LOW_CORE_THRESHOLD = 2
+const LOW_MEMORY_GB_THRESHOLD = 2
+
+/**
+ * Selects a conservative starting quality tier using safe, non-fingerprinting
+ * device hints. Defaults to 'medium' and lets sustained-FPS hysteresis promote
+ * capable hardware to 'high' after real frame sampling.
+ */
+export function detectInitialQualityTier(
+  capabilities: DeviceQualityCapabilities = {},
+): QualityTier {
+  const { hardwareConcurrency, deviceMemory, supportsHdrTargets } = capabilities
+
+  if (supportsHdrTargets === false) {
+    return 'low'
+  }
+
+  if (
+    typeof hardwareConcurrency === 'number' &&
+    hardwareConcurrency > 0 &&
+    hardwareConcurrency <= LOW_CORE_THRESHOLD
+  ) {
+    return 'low'
+  }
+
+  if (
+    typeof deviceMemory === 'number' &&
+    deviceMemory > 0 &&
+    deviceMemory <= LOW_MEMORY_GB_THRESHOLD
+  ) {
+    return 'low'
+  }
+
+  return INITIAL_QUALITY_TIER
+}
+
+export function readBrowserQualityCapabilities(): DeviceQualityCapabilities {
+  if (typeof navigator === 'undefined') {
+    return {}
+  }
+
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  return {
+    hardwareConcurrency: nav.hardwareConcurrency,
+    deviceMemory: nav.deviceMemory,
+  }
+}
+
 const RECOVERY_WINDOW_MS = Math.max(
   QUALITY_THRESHOLDS.downgradeWindowMs,
   QUALITY_THRESHOLDS.recoveryWindowMs,

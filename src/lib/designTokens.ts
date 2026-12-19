@@ -7,6 +7,7 @@ export type SceneColorToken =
   | '--color-depth-1000m'
   | '--color-depth-4000m'
   | '--color-depth-6000m'
+  | '--color-depth-10935m'
   | '--color-text-primary'
   | '--color-text-muted'
 

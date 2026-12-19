@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ClampToEdgeWrapping,
   LinearFilter,
@@ -14,6 +14,14 @@ export interface SceneTextures {
   causticsTile: Texture
   detailNoise: Texture
   snowAtlas: Texture
+}
+
+export type SceneTextureStatus = 'loading' | 'ready' | 'error'
+
+export interface SceneTextureState {
+  textures: SceneTextures | null
+  status: SceneTextureStatus
+  retry: () => void
 }
 
 interface TextureLoadOptions {
@@ -49,10 +57,22 @@ function configureTexture(texture: Texture, options: TextureLoadOptions): Textur
   return texture
 }
 
-// Loads the project-authored bakes once per mount and disposes every texture
-// when the scene unmounts. State stays null if the component unmounts mid-load.
-export function useSceneTextures(): SceneTextures | null {
-  const [textures, setTextures] = useState<SceneTextures | null>(null)
+// Loads the project-authored bakes once per attempt and disposes every texture
+// on unmount or failure. Cancelled StrictMode loads dispose without touching state.
+export function useSceneTextures(): SceneTextureState {
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<{
+    textures: SceneTextures | null
+    status: SceneTextureStatus
+  }>({
+    textures: null,
+    status: 'loading',
+  })
+
+  const retry = useCallback(() => {
+    setState({ textures: null, status: 'loading' })
+    setAttempt((current) => current + 1)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -76,11 +96,16 @@ export function useSceneTextures(): SceneTextures | null {
         }
 
         const [surfaceNormal, causticsTile, detailNoise, snowAtlas] = loaded
-        setTextures({ surfaceNormal, causticsTile, detailNoise, snowAtlas })
+        setState({
+          textures: { surfaceNormal, causticsTile, detailNoise, snowAtlas },
+          status: 'ready',
+        })
       })
       .catch((error: unknown) => {
+        created.forEach((texture) => texture.dispose())
         if (!cancelled) {
           console.error('Failed to load project-authored scene textures.', error)
+          setState({ textures: null, status: 'error' })
         }
       })
 
@@ -88,7 +113,11 @@ export function useSceneTextures(): SceneTextures | null {
       cancelled = true
       created.forEach((texture) => texture.dispose())
     }
-  }, [])
+  }, [attempt])
 
-  return textures
+  return {
+    textures: state.textures,
+    status: state.status,
+    retry,
+  }
 }

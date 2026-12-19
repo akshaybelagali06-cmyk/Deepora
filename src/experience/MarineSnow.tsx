@@ -6,6 +6,10 @@ import { QUALITY_SETTINGS } from '../config/quality'
 import { EXTINCTION_RGB, SURFACE_HEIGHT } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { createTokenColor } from '../lib/designTokens'
+import { scrollToDepth } from '../lib/depth'
+import { computeSnowAmbientFloor, computeSunStrength } from '../lib/environmentOptics'
+import { useExplorationStore } from '../stores/explorationStore'
+import { dampSceneProgress, MAX_SCENE_FRAME_DELTA } from './sceneMotion'
 import {
   MARINE_SNOW_FRAGMENT_SHADER,
   MARINE_SNOW_VERTEX_SHADER,
@@ -18,9 +22,8 @@ interface MarineSnowProps {
 }
 
 const MAX_PARTICLE_COUNT = QUALITY_SETTINGS.high.particleCount
-const BOX_SIZE: [number, number, number] = [26, 20, 26]
-const MAX_FRAME_DELTA = 0.1
-const SNOW_OPACITY = 0.8
+const BOX_SIZE: [number, number, number] = [30, 22, 30]
+const SNOW_OPACITY = 0.86
 const CLUSTER_COUNT = 16
 const CLUSTER_FRACTION = 0.32
 
@@ -96,6 +99,7 @@ export function MarineSnow({
   textures,
 }: MarineSnowProps) {
   const materialRef = useRef<ShaderMaterial>(null)
+  const smoothedProgressRef = useRef(useExplorationStore.getState().progress)
   const clampedCount = Math.min(particleCount, MAX_PARTICLE_COUNT)
   const buffers = useMemo(() => createSnowBuffers(MAX_PARTICLE_COUNT), [])
   const uniforms = useMemo(
@@ -105,8 +109,11 @@ export function MarineSnow({
       uBoxSize: { value: new Vector3(...BOX_SIZE) },
       uExtinction: { value: new Vector3(...EXTINCTION_RGB) },
       uLightColor: { value: createTokenColor('--color-text-primary') },
+      uDeepSnowColor: { value: createTokenColor('--color-text-muted') },
       uSurfaceHeight: { value: SURFACE_HEIGHT },
       uSnowOpacity: { value: SNOW_OPACITY },
+      uSunStrength: { value: computeSunStrength(0) },
+      uSnowAmbientFloor: { value: computeSnowAmbientFloor(0) },
       uDetailNoise: { value: textures.detailNoise },
       uSnowAtlas: { value: textures.snowAtlas },
     }),
@@ -120,15 +127,29 @@ export function MarineSnow({
       return
     }
 
+    const smoothedProgress = dampSceneProgress(
+      smoothedProgressRef.current,
+      useExplorationStore.getState().progress,
+      delta,
+      reducedMotion,
+    )
+    smoothedProgressRef.current = smoothedProgress
+    const depthMeters = scrollToDepth(smoothedProgress)
+
     const cameraUniform = material.uniforms.uCameraPosition as { value: Vector3 }
     cameraUniform.value.copy(state.camera.position)
+
+    const sunUniform = material.uniforms.uSunStrength as { value: number }
+    const floorUniform = material.uniforms.uSnowAmbientFloor as { value: number }
+    sunUniform.value = computeSunStrength(depthMeters)
+    floorUniform.value = computeSnowAmbientFloor(depthMeters)
 
     if (reducedMotion) {
       return
     }
 
     const timeUniform = material.uniforms.uTime as { value: number }
-    timeUniform.value += Math.min(delta, MAX_FRAME_DELTA)
+    timeUniform.value += Math.min(delta, MAX_SCENE_FRAME_DELTA)
   })
 
   return (

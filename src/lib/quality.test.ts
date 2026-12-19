@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { QUALITY_THRESHOLDS } from '../config/quality'
 import {
   createQualityState,
+  detectInitialQualityTier,
   INITIAL_QUALITY_TIER,
   MAX_SAMPLE_DELTA_MS,
   resetQualityWindow,
@@ -115,5 +116,33 @@ describe('quality hysteresis', () => {
     expect(state.tier).toBe('medium')
     expect(state.elapsedMs).toBe(0)
     expect(state.frames).toBe(0)
+  })
+})
+
+describe('initial quality tier detection', () => {
+  it('defaults to medium when capabilities are absent or mid/high', () => {
+    expect(detectInitialQualityTier()).toBe('medium')
+    expect(
+      detectInitialQualityTier({
+        hardwareConcurrency: 8,
+        deviceMemory: 8,
+        supportsHdrTargets: true,
+      }),
+    ).toBe('medium')
+  })
+
+  it('falls back to low when HDR render targets are unsupported', () => {
+    expect(
+      detectInitialQualityTier({
+        hardwareConcurrency: 8,
+        deviceMemory: 16,
+        supportsHdrTargets: false,
+      }),
+    ).toBe('low')
+  })
+
+  it('falls back to low on low CPU core count or low device memory', () => {
+    expect(detectInitialQualityTier({ hardwareConcurrency: 2 })).toBe('low')
+    expect(detectInitialQualityTier({ deviceMemory: 2 })).toBe('low')
   })
 })

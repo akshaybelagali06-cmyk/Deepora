@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { DoubleSide, Vector2, Vector3 } from 'three'
-import type { ShaderMaterial } from 'three'
+import type { Mesh, ShaderMaterial } from 'three'
 import {
   SURFACE_CENTER_X,
   SURFACE_CENTER_Z,
@@ -14,6 +14,10 @@ import {
 } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { createTokenColor } from '../lib/designTokens'
+import { scrollToDepth } from '../lib/depth'
+import { SURFACE_OPTICAL_CUTOFF_M } from '../lib/environmentOptics'
+import { useExplorationStore } from '../stores/explorationStore'
+import { dampSceneProgress, MAX_SCENE_FRAME_DELTA } from './sceneMotion'
 import {
   WATER_SURFACE_FRAGMENT_SHADER,
   WATER_SURFACE_VERTEX_SHADER,
@@ -24,10 +28,10 @@ interface WaterSurfaceProps {
   textures: SceneTextures
 }
 
-const MAX_FRAME_DELTA = 0.1
-
 export function WaterSurface({ reducedMotion, textures }: WaterSurfaceProps) {
+  const meshRef = useRef<Mesh>(null)
   const materialRef = useRef<ShaderMaterial>(null)
+  const smoothedProgressRef = useRef(useExplorationStore.getState().progress)
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -50,7 +54,24 @@ export function WaterSurface({ reducedMotion, textures }: WaterSurfaceProps) {
   )
 
   useFrame((state, delta) => {
+    const mesh = meshRef.current
     const material = materialRef.current
+
+    const smoothedProgress = dampSceneProgress(
+      smoothedProgressRef.current,
+      useExplorationStore.getState().progress,
+      delta,
+      reducedMotion,
+    )
+    smoothedProgressRef.current = smoothedProgress
+    const depthMeters = scrollToDepth(smoothedProgress)
+
+    if (mesh) {
+      mesh.visible = depthMeters <= SURFACE_OPTICAL_CUTOFF_M
+      if (!mesh.visible) {
+        return
+      }
+    }
 
     if (!material) {
       return
@@ -64,11 +85,12 @@ export function WaterSurface({ reducedMotion, textures }: WaterSurfaceProps) {
     }
 
     const timeUniform = material.uniforms.uTime as { value: number }
-    timeUniform.value += Math.min(delta, MAX_FRAME_DELTA)
+    timeUniform.value += Math.min(delta, MAX_SCENE_FRAME_DELTA)
   })
 
   return (
     <mesh
+      ref={meshRef}
       position={[SURFACE_CENTER_X, SURFACE_HEIGHT, SURFACE_CENTER_Z]}
       rotation={[-Math.PI / 2, 0, 0]}
       frustumCulled={false}
