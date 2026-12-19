@@ -10,7 +10,7 @@ export const QUALITY_SETTINGS = {
   high: {
     devicePixelRatioMax: 1.5,
     particleCount: 5_000,
-    shadows: true,
+    shadows: false,
   },
   medium: {
     devicePixelRatioMax: 1.25,

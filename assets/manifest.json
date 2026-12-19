@@ -23,6 +23,42 @@
       "path": "@fontsource/ibm-plex-mono@5.3.2",
       "source": "Fontsource package; self-hosted by Vite",
       "license": "SIL Open Font License 1.1"
+    },
+    {
+      "id": "water-surface-normal",
+      "path": "public/textures/water-surface-normal.png",
+      "source": "Project-authored offline procedural bake in scripts/bake-water-assets.mjs",
+      "license": "Project-authored",
+      "creationMethod": "Deterministic periodic directional wave spectrum converted to a seamless tangent-space normal map",
+      "resolution": "1024x1024",
+      "intendedUse": "Tiling overhead water-surface detail normals"
+    },
+    {
+      "id": "caustics-tile",
+      "path": "public/textures/caustics-tile.png",
+      "source": "Project-authored offline procedural bake in scripts/bake-water-assets.mjs",
+      "license": "Project-authored",
+      "creationMethod": "Periodic wave-field ray displacement splatted into a seamless grayscale tile",
+      "resolution": "512x512",
+      "intendedUse": "Scrolling caustic light modulation for the water surface"
+    },
+    {
+      "id": "detail-noise",
+      "path": "public/textures/detail-noise.png",
+      "source": "Project-authored offline procedural bake in scripts/bake-water-assets.mjs",
+      "license": "Project-authored",
+      "creationMethod": "Seamless tileable four-channel value-noise fractal bake",
+      "resolution": "512x512",
+      "intendedUse": "Domain warping, volumetric density variation, and fog turbulence"
+    },
+    {
+      "id": "marine-snow-atlas",
+      "path": "public/textures/marine-snow-atlas.png",
+      "source": "Project-authored offline procedural bake in scripts/bake-water-assets.mjs",
+      "license": "Project-authored",
+      "creationMethod": "Deterministic soft multi-lobe particle shapes with grain breakup packed into a 4x4 sprite atlas",
+      "resolution": "512x512 atlas (4x4 cells of 128x128)",
+      "intendedUse": "Irregular marine snow particle silhouettes"
     }
   ],
   "externalModelAssets": []

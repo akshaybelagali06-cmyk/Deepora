@@ -14,8 +14,9 @@ export function App() {
         Deepora ocean exploration
       </h1>
       <p className="visually-hidden" id="experience-description" tabIndex={-1}>
-        The Deepora ocean canvas is currently an empty scaffold. The scene and depth
-        navigation are planned for later phases.
+        An underwater scene looking up toward a sunlit water surface, with soft light
+        shafts descending through open water and drifting marine snow. Depth navigation
+        and ocean zones are not yet available.
       </p>
       <OceanCanvas />
     </main>

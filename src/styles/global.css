@@ -11,7 +11,7 @@ body,
 
 body {
   min-width: 320px;
-  background: var(--color-depth-surface);
+  background: var(--color-ocean-ink);
   color: var(--color-text-primary);
   font-family: var(--font-body);
   font-size: var(--text-body);
@@ -47,7 +47,7 @@ button:focus-visible,
   position: fixed;
   z-index: 0;
   inset: 0;
-  background: var(--color-depth-surface);
+  background: var(--color-ocean-ink);
 }
 
 .ocean-canvas > div,
