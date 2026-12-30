@@ -226,7 +226,8 @@ export function createActor(
       throttleGoal = Math.random() < 0.28 ? 0.12 : random(0.55, 1.35)
     }
     throttle = damp(throttle, throttleGoal, 0.8, dt)
-    const dart = acts.get('dart') ?? 0
+    // A met animal darts less far, so it stays inside the picture.
+    const dart = (acts.get('dart') ?? 0) * (focused ? 0.4 : 1)
     const lunge = Math.max(
       acts.get('charge') ?? 0,
       notice === 'charge' ? alert * 0.5 : 0,
@@ -260,7 +261,8 @@ export function createActor(
     const speed = velocity.length()
     // Heading turns towards the direction of travel, never sideways like a toy.
     let heading = yaw
-    if (focused) heading = side > 0 ? 0.38 : Math.PI - 0.38
+    if (habit === 'fixed') heading = yaw
+    else if (focused) heading = Math.cos(yaw) >= 0 ? 0.38 : Math.PI - 0.38
     else if (moves || escaping) {
       if (speed > 0.02) heading = Math.atan2(-velocity.z, velocity.x)
       // Curious animals look at the visitor before they move on.
@@ -269,7 +271,9 @@ export function createActor(
       }
     } else if (noticed && notice === 'charge') heading = -Math.PI / 2 + 0.5 * side
     const off = Math.atan2(Math.sin(heading - yaw), Math.cos(heading - yaw))
-    const turnGoal = clamp(off * 1.8, -1, 1) * (escaping ? 6 : 1.5 * agility)
+    // Being met is worth a quicker turn, so visitors never wait behind a tail.
+    const quick = escaping ? 6 : focused ? Math.max(1.9, 1.5 * agility) : 1.5 * agility
+    const turnGoal = clamp(off * 1.8, -1, 1) * quick
     turnRate = damp(turnRate, turnGoal, 3, dt)
     yaw += turnRate * dt
     actor.yaw = yaw
@@ -337,8 +341,11 @@ export function createActor(
       position.x +
         drift * Math.sin(t * 0.31) * 0.05 +
         (habit === 'crawl' && !focused ? Math.sin(t * 0.05) * 0.5 : 0),
-      position.y + drift * Math.sin(t * 0.47 + 1) * 0.05 + lift + rise * 0.55 * length,
-      position.z + lunge * (focused ? 0.55 : 1.4),
+      position.y +
+        drift * Math.sin(t * 0.47 + 1) * 0.05 +
+        lift +
+        rise * (focused ? 0.16 : 0.55) * length,
+      position.z + lunge * (focused ? 0.3 * Math.min(length, 2) : 1.4),
     )
     body.position.x += dart * 0.7 * Math.cos(yaw) * length * 0.6
     const lean = notice === 'withdraw' ? alert * -0.12 : 0

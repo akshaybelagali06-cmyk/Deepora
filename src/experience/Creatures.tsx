@@ -20,7 +20,8 @@ const MAX_FRAME_DELTA = 0.1
 interface Met {
   living: Living
   presence: Presence
-  locals: readonly (readonly [Vector3, Vector3])[]
+  /** Body points: at rest, in the world, and in the second pose. */
+  locals: readonly (readonly [Vector3, Vector3, Vector3])[]
   /** Height of its lowest point in the world. */
   feet: number
 }
@@ -38,7 +39,7 @@ function soleOf(geometry: BufferGeometry): number {
   const heights = Float32Array.from({ length: position.count }, (_, i) =>
     position.getY(i),
   ).sort()
-  return Math.min(heights[Math.floor(heights.length * 0.06)], heights[0] + 0.06)
+  return Math.min(heights[Math.floor(heights.length * 0.06)], heights[0] + 0.06) + 0.025
 }
 
 const SEATED = new Set(['crawl', 'fixed'])
@@ -68,8 +69,13 @@ function meetable(
     seed: spot(id) * 1_000,
   })
   const { actor } = living
-  const locals = Object.values(spec.points).map(
-    (point) => [new Vector3(...point), new Vector3()] as const,
+  const locals = Object.entries(spec.points).map(
+    ([key, point]) =>
+      [
+        new Vector3(...point),
+        new Vector3(),
+        new Vector3(...(spec.posedPoints?.[key] ?? point)),
+      ] as const,
   )
   const keys = Object.keys(spec.points)
   return {
@@ -142,8 +148,8 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
     living.body.updateMatrixWorld()
     // Frame the resting place, not every wobble, or the camera would sway along.
     presence.position.copy(living.actor.position)
-    for (const [local, target] of locals) {
-      target.copy(local).applyMatrix4(living.body.matrixWorld)
+    for (const [local, target, posed] of locals) {
+      target.lerpVectors(local, posed, living.pose()).applyMatrix4(living.body.matrixWorld)
     }
     living.fadeTo(quiet ? 0 : 1, reducedMotion ? 1 : 1 - Math.exp(-4 * dt))
   }, -1)

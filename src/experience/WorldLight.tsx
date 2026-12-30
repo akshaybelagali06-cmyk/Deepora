@@ -7,6 +7,7 @@ import { LAYOUT, STOPS } from '../lib/descent'
 import { createTokenColor } from '../lib/designTokens'
 import { daylightAt, lampAt, waterGlowAt } from '../lib/environment'
 import { useExploration } from '../stores/exploration'
+import { presences } from './stops'
 import { stage, world } from './world'
 
 const { damp, clamp } = MathUtils
@@ -94,11 +95,14 @@ export function WorldLight({
       .addScaledVector(up, (stage.pointer.y * stage.viewHeight) / 2)
     stage.pointerSpeed *= Math.exp(-4 * dt)
 
-    const focused = store.focusId !== null
-    const swing = focused ? 0.05 : 0.2
+    // While an animal is being met the beam stays on its body.
+    const met = store.focusId ? presences.get(store.focusId) : undefined
+    const swing = met ? 0.05 : 0.2
+    if (met) beam.copy(met.position).sub(camera.position).normalize()
+    else beam.addScaledVector(right, 0.04).addScaledVector(up, -0.05)
     beam
-      .addScaledVector(right, 0.04 + stage.pointer.x * swing)
-      .addScaledVector(up, -0.05 + stage.pointer.y * swing * 0.7)
+      .addScaledVector(right, stage.pointer.x * swing)
+      .addScaledVector(up, stage.pointer.y * swing * 0.7)
       .normalize()
     const follow = reducedMotion ? 1 : 1 - Math.exp(-3.5 * dt)
     world.uLampDirection.value.lerp(beam, follow).normalize()
@@ -109,8 +113,10 @@ export function WorldLight({
     const wanted = store.lampOn
       ? 0.3 * clamp((depthM - 12) / 60, 0, 1) + 0.8 * lampAt(depthM)
       : 0
-    // Up close the lamp would blind the camera, so its power follows the distance.
-    const range = focused ? clamp(camera.position.z / 6, 0.3, 1) : 1
+    // Up close the lamp would blind the camera and far away it would fail to reach.
+    const range = met
+      ? clamp((6 + camera.position.distanceToSquared(met.position)) / 34, 0.25, 6)
+      : 1
     world.uLampPower.value = damp(world.uLampPower.value, wanted * range, 5, dt)
 
     for (const wake of world.uWakes.value) wake.w *= Math.exp(-1.1 * dt)

@@ -35,5 +35,11 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
       filament: [-0.5, 0.16, 0.3],
       tips: [-0.5, -0.12, 0.2],
     },
+    posedPoints: {
+      cloak: [0.25, 0.17, 0.12],
+      eye: [0.075, 0.03, 0.2],
+      filament: [0.02, 0.1, 0.12],
+      tips: [0.42, -0.1, 0.15],
+    },
   },
 }

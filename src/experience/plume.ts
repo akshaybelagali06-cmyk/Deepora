@@ -71,10 +71,10 @@ void main() {
   float body = texture2D(uDetailNoise, q * 0.34 + vSpin).r * 0.65 +
     texture2D(uDetailNoise, q * 0.9 - vSpin).g * 0.35;
   float alpha = smoothstep(1.0, 0.25, r) * smoothstep(0.28, 0.62, body) *
-    smoothstep(0.0, 0.06, vAge) * smoothstep(1.0, 0.45, vAge) * 0.75;
+    smoothstep(0.0, 0.06, vAge) * smoothstep(0.95, 0.2, vAge) * 0.7;
   // Puffs are lit on the side that faces the lamp.
   float relief = 0.45 + 0.55 * clamp(q.y * 0.4 + (body - 0.45) * 2.2 + 0.4, 0.0, 1.0);
-  vec3 color = 0.34 * relief * (lamp + uDay);
+  vec3 color = 0.2 * relief * (lamp + uDay);
 #endif
   vec3 clear = exp(-uExtinction * distance(vWorld, cameraPosition));
   alpha *= uFade;

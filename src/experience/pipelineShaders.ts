@@ -201,7 +201,7 @@ void main() {
 
   // The beam lights the fine dust that is too small to draw.
   float aim = max(dot(rayDirection, uLampDirection), 0.0);
-  color += vec3(0.30, 0.52, 0.60) * uLampPower *
+  color += vec3(0.30, 0.52, 0.60) * min(uLampPower, 1.1) *
     (0.012 * pow(aim, 10.0) + 0.020 * pow(aim, 70.0));
 
   color += sampleVolumetric(vUv);

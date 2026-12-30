@@ -106,4 +106,6 @@ export interface ModelSpec {
   source?: Vec3
   /** Body points visitors can open. The text for each one lives in the data file. */
   points: Readonly<Record<string, Vec3>>
+  /** Where the same points sit while the body holds its second pose. */
+  posedPoints?: Readonly<Record<string, Vec3>>
 }

@@ -19,7 +19,7 @@
 }
 
 .ending {
-  bottom: 32svh;
+  bottom: 16svh;
 }
 
 .intro h1 {
@@ -191,6 +191,27 @@
 }
 
 /* Animals and stories */
+
+/* Names fade out before they reach the buttons at the bottom. */
+.markers {
+  --clear-top: 0rem;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent var(--clear-top),
+    black calc(var(--clear-top) + 1.5rem),
+    black calc(100% - 6rem),
+    transparent calc(100% - 3.5rem)
+  );
+}
+
+@media (max-width: 640px) {
+  .markers {
+    --clear-top: 7.5rem;
+  }
+}
 
 .marker,
 .milestone,
@@ -593,7 +614,7 @@
 @media (width < 768px) {
   .intro,
   .ending {
-    padding: 0 var(--space-4);
+    padding: 0 6rem 0 var(--space-4);
   }
 
   .hud {

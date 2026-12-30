@@ -14,6 +14,8 @@ export interface Living {
   mesh: Mesh<BufferGeometry, Skin> | InstancedMesh<BufferGeometry, Skin>
   map: Texture | null
   actor: Actor
+  /** How far the body is in its second pose, 0 to 1. */
+  pose: () => number
   /** Dims it, or shows it at once. */
   fadeTo: (goal: number, share: number) => void
   fade: (value: number) => void
@@ -57,6 +59,7 @@ export function bringToLife({
     mesh,
     map,
     actor: createActor(spec, uniforms, body, place, length),
+    pose: () => uniforms.uPose.value,
     fadeTo: (goal, share) => {
       uniforms.uFade.value += (goal - uniforms.uFade.value) * share
       body.visible = uniforms.uFade.value > 0.02

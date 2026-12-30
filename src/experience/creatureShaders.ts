@@ -24,8 +24,9 @@ float lampCone(vec3 point) {
 }
 
 vec3 lampLight(vec3 point) {
+  // Large animals are met from far away, so the lamp is treated as sent ahead to them.
   return LAMP_TINT * lampCone(point) *
-    exp(-uExtinction * distance(point, uLampPosition));
+    exp(-uExtinction * min(distance(point, uLampPosition), 6.0));
 }
 
 float causticAt(vec3 point) {
@@ -168,22 +169,23 @@ void main() {
 
 #ifdef USE_INSTANCING
   // Each one keeps its own place in the group, but never quite still.
-  worldPosition.xyz += vec3(
+  worldPosition.xyz += step(0.001, length(instanceMatrix[3].xyz)) * vec3(
     0.10 * sin(uTime * 0.7 + offset * 3.0),
     0.06 * sin(uTime * 0.9 + offset * 5.0),
     0.08 * cos(uTime * 0.6 + offset * 2.0)
   );
-  // A school opens around the lamp beam and closes behind it.
+  // A school opens around the lamp beam and closes behind it. Its leader stays.
+  float follows = step(0.001, length(instanceMatrix[3].xyz));
   vec3 centre = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
   vec3 ray = centre - uLampPosition;
   vec3 away = ray - uLampDirection * dot(ray, uLampDirection);
   float gap = length(away);
-  worldPosition.xyz += away / max(gap, 0.05) *
+  worldPosition.xyz += follows * away / max(gap, 0.05) *
     0.9 * exp(-gap * gap * 0.9) * (0.35 + 0.65 * min(uLampPower, 1.0));
   // It bursts away from a hunter and closes again once the hunter has passed.
   vec3 flee = centre - uHunter.xyz;
   float reach = length(flee * vec3(0.7, 1.0, 1.0));
-  worldPosition.xyz += flee / max(length(flee), 0.05) *
+  worldPosition.xyz += follows * flee / max(length(flee), 0.05) *
     1.5 * exp(-reach * reach * 0.8) * uHunter.w;
 #endif
 

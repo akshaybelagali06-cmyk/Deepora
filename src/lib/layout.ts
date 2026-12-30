@@ -17,7 +17,7 @@ export interface Layout {
 
 const FIRST_GAP = 4.6
 /** The dive ends on the bottom, just below the last stop. */
-const LAST_GAP = 1.5
+const LAST_GAP = 2.9
 const GAP = 2.5
 const QUIET_EVERY = 7
 const QUIET_GAP = 3.4

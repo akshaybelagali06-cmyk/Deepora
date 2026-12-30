@@ -623,8 +623,11 @@ export function bathysphere(b: MeshBuilder) {
 export function trieste(b: MeshBuilder) {
   const paint: Skin = {
     color: (u, v) => {
-      const k = 0.85 + 0.3 * noise2(u * 14, v * 6)
-      return [k, k, k * 0.98]
+      // Sea-worn paint: dark plate seams, water streaks and cloudy patches.
+      const seam = (u * 11) % 1 < 0.05 ? 0.45 : 1
+      const streak = 0.8 + 0.4 * noise2(u * 90, v * 2)
+      const k = (0.34 + 0.24 * noise2(u * 14, v * 6)) * seam * streak
+      return [k, k, k * 0.96]
     },
     wet: 0.95,
   }
@@ -641,7 +644,7 @@ export function trieste(b: MeshBuilder) {
       [-0.5, 0.215, 0.19, 0.012],
     ],
     paint,
-    { nu: 90, nv: 44, relief: (u) => ((u * 11) % 1 < 0.05 ? 0.012 : 0) },
+    { nu: 220, nv: 44, relief: (u) => ((u * 11) % 1 < 0.05 ? 0.012 : 0) },
   )
   // Tower, walkway rails and the propellers on top.
   b.body(
