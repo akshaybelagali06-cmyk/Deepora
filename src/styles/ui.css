@@ -433,6 +433,21 @@
   font-size: var(--text-small);
 }
 
+.voice {
+  margin-top: var(--space-4);
+}
+
+.voice button {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-hairline);
+}
+
+.voice p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
 /* Search and logbook */
 
 .list-panel {

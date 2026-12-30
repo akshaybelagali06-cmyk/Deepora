@@ -6,6 +6,7 @@ import { useExploration } from '../stores/exploration'
 import type { Creature } from '../types/creature'
 import { OrbitArea } from './OrbitArea'
 import { SizeComparison } from './SizeComparison'
+import { Voice } from './Voice'
 
 const DEPTH_LABEL: Record<Creature['depthType'], string> = {
   record: 'Deepest record',
@@ -103,6 +104,7 @@ function Details({ creature }: { creature: Creature }) {
           </div>
         </dl>
         <SizeComparison creature={creature} />
+        <Voice id={creature.id} name={creature.name} />
         <p className="creature-panel__source">
           <a href={creature.sourceUrl} rel="noreferrer" target="_blank">
             Source: {creature.sourceName}

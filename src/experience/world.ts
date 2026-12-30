@@ -20,6 +20,8 @@ export const world = {
   uWaterDown: { value: new Color() },
   /** Places where something just swam past: xyz and strength. */
   uWakes: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] },
+  /** A hunter that schools flee from: xyz and strength. */
+  uHunter: { value: new Vector4() },
   uSkinDetail: { value: null as Texture | null },
   uCausticsTile: { value: null as Texture | null },
   uDetailNoise: { value: null as Texture | null },

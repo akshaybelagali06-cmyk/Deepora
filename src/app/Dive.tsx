@@ -13,6 +13,7 @@ import { CreaturePanel } from '../ui/CreaturePanel'
 import { Hud } from '../ui/Hud'
 import { Logbook, SearchPanel } from '../ui/ListPanel'
 import { Markers } from '../ui/Markers'
+import { Soundscape } from '../ui/Soundscape'
 import { ZoneLine } from '../ui/ZoneLine'
 
 /** Page height that makes one screen of scrolling equal one screen of water. */
@@ -104,6 +105,7 @@ export default function Dive({ onFail }: { onFail: () => void }) {
         {panel === 'logbook' ? <Logbook /> : null}
         <CreaturePanel />
         <Announcer />
+        <Soundscape />
       </div>
     </>
   )

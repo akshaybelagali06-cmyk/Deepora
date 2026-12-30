@@ -10,25 +10,30 @@ export const PLACES: Readonly<Record<string, Place>> = {
     ground: { shape: 'rock-ledge', look: 'reef' },
     props: [
       { model: 'reef-coral', at: [-3.1, -0.1, -1.6], length: 2.6, turn: 0.4 },
-      { model: 'brain-coral', at: [2.6, -0.08, -1.4], length: 1.7, turn: 1.1 },
       { model: 'tube-sponge', at: [1.3, -0.05, -3.4], length: 1.7, turn: 2 },
-      { model: 'brain-coral', at: [-0.9, -0.1, -4], length: 2, turn: 3.5 },
-      { model: 'reef-coral', at: [4.4, 0, -3.6], length: 3.2, turn: 2.6 },
+      { model: 'reef-coral', at: [2.8, -0.05, -1.9], length: 2.2, turn: 2.6 },
     ],
   },
   // Kelp forest
   'green-turtle': {
-    props: [{ model: 'kelp', at: [0.6, -1.2, -4.6], length: 12 }],
+    props: [{ model: 'kelp', at: [0.6, -1.8, -4.6], length: 13 }],
+  },
+  // A tuna hunts through the school.
+  'oil-sardine': {
+    props: [{ model: 'yellowfin-tuna', at: [0.5, 0.3, 0.2], length: 2, hunter: true }],
   },
   'lions-mane-jelly': {
-    ground: { shape: 'rock-ledge', look: 'reef', flip: true, drop: 2.4 },
+    props: [{ model: 'kelp', at: [-0.7, -1.2, -5.2], length: 13, turn: 3.1 }],
   },
   'devil-firefish': {
     ground: { shape: 'rock-ledge', look: 'reef', drop: 0.15 },
     props: [
       { model: 'tube-sponge', at: [-2.6, -0.05, -1.7], length: 1.5, turn: 4 },
-      { model: 'brain-coral', at: [2.9, -0.1, -1.8], length: 1.5, turn: 0.4 },
+      { model: 'reef-coral', at: [2.9, -0.1, -1.8], length: 1.9, turn: 5 },
     ],
+  },
+  'blue-whale': {
+    props: [{ model: 'krill', at: [-2.2, 2.4, 0.6], length: 0.16 }],
   },
   'pharaoh-cuttlefish': {
     ground: { shape: 'mud-plain', look: 'sand', drop: 0.25 },
@@ -151,7 +156,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
       { model: 'pearl-octopus', at: [-1.9, 0.3, -0.7], length: 0.9, turn: 2 },
       { model: 'pearl-octopus', at: [2.2, 0.3, -1.2], length: 1, turn: 4.4 },
       { model: 'pearl-octopus', at: [0.7, 0.3, -2.1], length: 0.85, turn: 1 },
-      { model: 'deep-sponge', at: [-3.6, 0.3, -2.7], length: 2, turn: 1 },
+      { model: 'seamount-sponge', at: [-3.6, 0.3, -2.7], length: 2.2, turn: 1 },
     ],
   },
   'harp-sponge': { ground: { shape: 'mud-plain', look: 'plain', flip: true } },

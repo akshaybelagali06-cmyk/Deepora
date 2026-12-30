@@ -3712,7 +3712,8 @@ export const CREATURES: readonly Creature[] = [
     extraSourceUrl: 'https://www.sealifebase.se/summary/Benthesicymus-crenatus.html',
     food: null,
     survival: null,
-    behaviour: 'It was only seen passing a camera. It swims here like other prawns.',
+    behaviour:
+      'Its behaviour is not yet observed: a camera only saw it pass. Here it swims like other prawns.',
     behaviourSource: null,
     points: [
       {

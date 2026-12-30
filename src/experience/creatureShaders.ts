@@ -68,6 +68,7 @@ uniform float uPose;
 #endif
 
 uniform float uTime;
+uniform vec4 uHunter;
 uniform vec4 uWave;
 uniform float uWaveUp;
 uniform vec3 uFlap;
@@ -179,6 +180,11 @@ void main() {
   float gap = length(away);
   worldPosition.xyz += away / max(gap, 0.05) *
     0.9 * exp(-gap * gap * 0.9) * (0.35 + 0.65 * min(uLampPower, 1.0));
+  // It bursts away from a hunter and closes again once the hunter has passed.
+  vec3 flee = centre - uHunter.xyz;
+  float reach = length(flee * vec3(0.7, 1.0, 1.0));
+  worldPosition.xyz += flee / max(length(flee), 0.05) *
+    1.5 * exp(-reach * reach * 0.8) * uHunter.w;
 #endif
 
   vColor = aColor;

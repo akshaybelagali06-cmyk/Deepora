@@ -1,5 +1,5 @@
 import type { ModelSpec } from '../types'
-import { still } from './motion'
+import { still, swim } from './motion'
 
 const resting = (
   file: string | undefined,
@@ -18,14 +18,9 @@ const resting = (
 /** Things that belong to a place and are not animals to meet. */
 export const PROPS: Readonly<Record<string, ModelSpec>> = {
   'reef-coral': resting('/models/reef-coral.glb', { skin: [5, 0.05, 0, 0.7] }),
-  'brain-coral': resting('/models/brain-coral.glb', { skin: [5, 0.05, 0, 0.7] }),
   'tube-sponge': resting('/models/tube-sponge.glb', { skin: [5, 0.05, 0, 0.7] }),
   'deep-corals': resting('/models/deep-corals.glb', {
     tint: [1.9, 1.5, 1.35],
-    skin: [5, 0.05, 0, 0.7],
-  }),
-  'deep-sponge': resting('/models/deep-sponge.glb', {
-    tint: [1.7, 1.05, 0.8],
     skin: [5, 0.05, 0, 0.7],
   }),
   'seamount-sponge': resting('/models/seamount-sponge.glb', {
@@ -35,6 +30,13 @@ export const PROPS: Readonly<Record<string, ModelSpec>> = {
   'whale-fall': resting('/models/whale-fall.glb', {
     tint: [1.7, 1.25, 0.95],
     skin: [5, 0.06, 0, 0.7],
+  }),
+  krill: resting('/models/krill.glb', {
+    dress: 'prawn',
+    motion: swim(0.02, 5, 3, 0.4),
+    habit: 'cruise',
+    notice: 'flee',
+    school: { count: 260, spread: [9, 4.5, 6] },
   }),
   diver: resting('/models/diver.glb', {
     dress: 'diver',

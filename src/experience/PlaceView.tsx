@@ -12,6 +12,7 @@ import { bringToLife } from './living'
 import type { Living } from './living'
 import { loadModel } from './models'
 import { createPlume } from './plume'
+import { world } from './world'
 
 const MAX_FRAME_DELTA = 0.1
 
@@ -19,6 +20,7 @@ interface Built {
   root: Group
   still: Mesh<BufferGeometry, ShaderMaterial>[]
   living: Living[]
+  hunter: Living | null
   /** Fades rocks, wrecks and plumes. Animals fade themselves. */
   fadeTo: (goal: number, share: number) => void
   dispose: () => void
@@ -30,6 +32,7 @@ function createBuilt(): Built {
     root: new Group(),
     still: [],
     living: [],
+    hunter: null,
     fadeTo: (goal, share) => {
       for (const mesh of built.still) {
         const fade = mesh.material.uniforms.uFade
@@ -38,6 +41,7 @@ function createBuilt(): Built {
       }
     },
     dispose: () => {
+      if (built.hunter) world.uHunter.value.w = 0
       built.root.traverse((object) => {
         if (!('isMesh' in object)) return
         const mesh = object as Mesh<BufferGeometry, ShaderMaterial | ShaderMaterial[]>
@@ -65,7 +69,8 @@ async function addGround(built: Built, place: Place, feet: Vector3, size: number
   const mesh = new Mesh(geometry, material)
   mesh.position.set(0, feet.y - drop, 0)
   if (flip) mesh.scale.x = -1
-  mesh.renderOrder = -1
+  // Lower ground first, so the fading underside of a ledge blends over what is below.
+  mesh.renderOrder = feet.y - 1
   built.root.add(mesh)
   built.still.push(mesh)
 }
@@ -80,7 +85,7 @@ async function addProp(built: Built, prop: Prop, feet: Vector3) {
     mesh.position.set(x, feet.y + y, z)
     mesh.rotation.set(0, prop.turn ?? 0, prop.tilt ?? 0, 'YXZ')
     mesh.scale.setScalar(prop.length)
-    mesh.renderOrder = -1
+    mesh.renderOrder = feet.y - 0.5
     built.root.add(mesh)
     built.still.push(mesh)
     return
@@ -99,6 +104,7 @@ async function addProp(built: Built, prop: Prop, feet: Vector3) {
   living.fade(0)
   built.root.add(living.body)
   built.living.push(living)
+  if (prop.hunter) built.hunter = living
 }
 
 /** The seabed, rocks, wrecks, plants and extra animals around one stop. */
@@ -165,6 +171,10 @@ export function PlaceView({
     for (const living of built.living) {
       living.actor.update(dt, false, quiet, reducedMotion)
       living.fadeTo(goal, share)
+    }
+    if (built.hunter) {
+      const { position } = built.hunter.actor
+      world.uHunter.value.set(position.x, position.y, position.z, goal)
     }
   }, -1)
 

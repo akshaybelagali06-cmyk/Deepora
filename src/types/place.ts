@@ -27,6 +27,8 @@ export interface Prop {
   tilt?: number
   /** Rock, rust, wood and steel use the seabed shader; living things do not. */
   look?: GroundLook
+  /** Schools scatter in front of it. */
+  hunter?: boolean
 }
 
 /** The real place around a stop. Positions are world units on screen. */
