@@ -32,6 +32,17 @@ interface Cloak {
 export function cloak(b: MeshBuilder, c: Cloak): void {
   const offset = c.offset ?? 0
   const sway = c.sway ?? 0.5
+  const bend = c.curl ?? 0.18
+  // Each arm bends its own way, and the web follows the two arms beside it.
+  const turn = (v: number) => {
+    const arm = v * c.arms
+    const i = Math.floor(arm)
+    return lerp(
+      Math.sin((i % c.arms) * 2.4),
+      Math.sin(((i + 1) % c.arms) * 2.4),
+      smooth(0, 1, arm - i),
+    )
+  }
   const place = (u: number, a: number, lift = 0): Vec3 => {
     const [x, r] = c.profile(u)
     const [x1, r1] = c.profile(Math.min(u + 0.01, 1))
@@ -57,7 +68,14 @@ export function cloak(b: MeshBuilder, c: Cloak): void {
     b.surface(
       34,
       c.arms * 12,
-      (u, v) => place(u * edge(v), offset + v * TAU, side * 0.004),
+      (u, v) => {
+        const along = u * edge(v)
+        return place(
+          along,
+          offset + v * TAU + bend * along * along * turn(v),
+          side * 0.004,
+        )
+      },
       {
         color: (u, v) =>
           mix(
@@ -80,11 +98,10 @@ export function cloak(b: MeshBuilder, c: Cloak): void {
   for (let arm = 0; arm < c.arms; arm += 1) {
     const a = offset + (arm / c.arms) * TAU
     const phase = (arm / c.arms) * TAU * 2
-    const curl = c.curl ?? 0.18
     const path: Vec3[] = []
     for (let i = 0; i <= 9; i += 1) {
       const u = i / 9
-      path.push(place(u, a + curl * u * u * Math.sin(arm * 2.4), 0.002))
+      path.push(place(u, a + bend * u * u * Math.sin(arm * 2.4), 0.002))
     }
     const skin: Skin = {
       color: (u) => mix(c.outer, c.inner, u * 0.5),
@@ -106,7 +123,11 @@ export function cloak(b: MeshBuilder, c: Cloak): void {
         phase: phase + u * 2.4,
       }
       if (c.suckers && i < c.suckers) {
-        const p = place(u, a, -0.004 - c.thickness * 0.75 * small)
+        const p = place(
+          u,
+          a + bend * u * u * Math.sin(arm * 2.4),
+          -0.004 - c.thickness * 0.75 * small,
+        )
         b.ball(
           p,
           [0.0075 * small, 0.0075 * small, 0.0075 * small],
@@ -122,8 +143,12 @@ export function cloak(b: MeshBuilder, c: Cloak): void {
       if (c.cirri && i < c.cirri) {
         for (const s of [-1, 1]) {
           const w = (0.012 + 0.02 * u) * s
-          const root = place(u, a + w * 3, -0.003)
-          const tip = place(u + 0.02, a + w * 6, -0.003 - 0.034 * small)
+          const root = place(u, a + bend * u * u * Math.sin(arm * 2.4) + w * 3, -0.003)
+          const tip = place(
+            u + 0.02,
+            a + bend * u * u * Math.sin(arm * 2.4) + w * 6,
+            -0.003 - 0.034 * small,
+          )
           b.tube(
             [root, mix(root, tip, 0.5), tip],
             (k) => 0.0032 * (1 - 0.8 * k),

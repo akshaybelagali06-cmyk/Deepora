@@ -67,6 +67,7 @@ attribute vec3 aPoseNormal;
 uniform float uPose;
 #endif
 
+uniform float uTime;
 uniform vec4 uWave;
 uniform float uWaveUp;
 uniform vec3 uFlap;
@@ -165,6 +166,12 @@ void main() {
   vec4 worldPosition = modelMatrix * local;
 
 #ifdef USE_INSTANCING
+  // Each one keeps its own place in the group, but never quite still.
+  worldPosition.xyz += vec3(
+    0.10 * sin(uTime * 0.7 + offset * 3.0),
+    0.06 * sin(uTime * 0.9 + offset * 5.0),
+    0.08 * cos(uTime * 0.6 + offset * 2.0)
+  );
   // A school opens around the lamp beam and closes behind it.
   vec3 centre = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
   vec3 ray = centre - uLampPosition;

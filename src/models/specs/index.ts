@@ -1,6 +1,14 @@
-import type { ModelSpec } from './types'
+import type { ModelSpec } from '../types'
+import { FILE_MODELS } from './files'
+import { BOTTOM_MODELS } from './bottom'
+import { FISH_MODELS } from './fish'
+import { SOFT_MODELS } from './soft'
 
 export const MODELS: Readonly<Record<string, ModelSpec>> = {
+  ...FILE_MODELS,
+  ...FISH_MODELS,
+  ...SOFT_MODELS,
+  ...BOTTOM_MODELS,
   'vampire-squid': {
     tall: 0.75,
     length: 1.9,

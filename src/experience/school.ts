@@ -4,12 +4,12 @@ import type { School } from '../models/types'
 import { hash } from '../models/kit'
 
 /** Many bodies, one draw call. The shader opens the school around the lamp. */
-export function createSchool(
+export function createSchool<Skin extends ShaderMaterial | ShaderMaterial[]>(
   geometry: BufferGeometry,
-  material: ShaderMaterial,
+  material: Skin,
   { count, spread }: School,
   seed: number,
-): InstancedMesh<BufferGeometry, ShaderMaterial> {
+): InstancedMesh<BufferGeometry, Skin> {
   const mesh = new InstancedMesh(geometry, material, count)
   const matrix = new Matrix4()
   const at = new Vector3()

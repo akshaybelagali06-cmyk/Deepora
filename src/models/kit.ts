@@ -61,7 +61,7 @@ export function hash(n: number): number {
   return s - Math.floor(s)
 }
 
-export function noise2(x: number, y: number): number {
+function cells(x: number, y: number): number {
   const ix = Math.floor(x)
   const iy = Math.floor(y)
   const fx = smooth(0, 1, x - ix)
@@ -72,6 +72,13 @@ export function noise2(x: number, y: number): number {
     lerp(at(ix, iy + 1), at(ix + 1, iy + 1), fx),
     fy,
   )
+}
+
+/** Two turned layers, so markings look grown rather than drawn on a grid. */
+export function noise2(x: number, y: number): number {
+  const a = cells(x * 0.8 + y * 0.6, y * 0.8 - x * 0.6)
+  const b = cells(x * 1.1 - y * 1.7 + 31, y * 1.1 + x * 1.7 + 17)
+  return Math.min(Math.max((a * 0.62 + b * 0.38 - 0.5) * 1.4 + 0.5, 0), 1)
 }
 
 /** Catmull-Rom through rows of numbers; t runs from 0 to 1 over all rows. */
@@ -114,7 +121,16 @@ export class MeshBuilder {
   private move: number[] = []
   private kind: number[] = []
   private index: number[] = []
+  /** Clear parts are drawn after solid ones, so organs show through the skin. */
+  private clearIndex: number[] = []
   private matrix = new Matrix4()
+
+  /** Share of the full number of triangles along each side of a surface. */
+  private readonly detail: number
+
+  constructor(detail = 1) {
+    this.detail = detail
+  }
 
   /** Runs `make` with everything moved, turned and scaled. */
   at(position: Vec3, rotation: Vec3, scale: number | Vec3, make: () => void): void {
@@ -133,14 +149,17 @@ export class MeshBuilder {
 
   /** The one primitive everything else is made of: a grid bent by `point`. */
   surface(
-    nu: number,
-    nv: number,
+    fullU: number,
+    fullV: number,
     point: (u: number, v: number) => Vec3,
     skin: Skin,
     closed = false,
     field: (u: number, v: number) => readonly [number, number] = (u, v) => [u, v],
   ): void {
+    const nu = Math.max(Math.min(fullU, 3), Math.round(fullU * this.detail))
+    const nv = Math.max(Math.min(fullV, 5), Math.round(fullV * this.detail))
     const start = this.position.length / 3
+    const index = skin.kind === KIND.jelly ? this.clearIndex : this.index
     const width = nv + 1
     const grid = new Float32Array((nu + 1) * width * 3)
 
@@ -195,7 +214,7 @@ export class MeshBuilder {
 
         if (i < nu && j < nv) {
           const k = start + i * width + j
-          this.index.push(k, k + width, k + 1, k + 1, k + width, k + width + 1)
+          index.push(k, k + width, k + 1, k + 1, k + width, k + width + 1)
         }
       }
     }
@@ -228,7 +247,11 @@ export class MeshBuilder {
         const [x, top, bottom, w] = spline(rows, u)
         const up = Math.sin(v * TAU)
         const side = Math.cos(v * TAU)
-        const k = 1 + (relief?.(u, up, side) ?? 0)
+        // Both ends close in a small dome.
+        const end = Math.min(u, 1 - u) / 0.025
+        const k =
+          (1 + (relief?.(u, up, side) ?? 0)) *
+          (end < 1 ? Math.sqrt(1 - (1 - end) ** 2) : 1)
         return [
           x,
           (top + bottom) / 2 + (round(up) * (top - bottom) * k) / 2,
@@ -254,6 +277,8 @@ export class MeshBuilder {
     const run = new Vector3(...end).sub(new Vector3(...path[0]))
     const ref =
       Math.abs(run.z) < 0.7 * run.length() ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
+    // Free ends are rounded; rings stay whole.
+    const ring = run.length() < 1e-4
     const p = new Vector3()
     const t = new Vector3()
     const n = new Vector3()
@@ -268,7 +293,9 @@ export class MeshBuilder {
         t.sub(n)
         n.crossVectors(t, ref).normalize()
         b.crossVectors(t, n).normalize()
-        const r = radius(u)
+        const end = (u - 0.93) / 0.07
+        const r =
+          radius(u) * (!ring && end > 0 ? Math.sqrt(Math.max(1 - end * end, 0)) : 1)
         p.addScaledVector(n, Math.cos(v * TAU) * r)
         p.addScaledVector(b, Math.sin(v * TAU) * r * flat)
         return [p.x, p.y, p.z]
@@ -402,7 +429,9 @@ export class MeshBuilder {
       set('aPose', posed.points, 3)
       set('aPoseNormal', posed.normals, 3)
     }
-    geometry.setIndex(this.index)
+    geometry.setIndex(this.index.concat(this.clearIndex))
+    geometry.addGroup(0, this.index.length, 0)
+    geometry.addGroup(this.index.length, this.clearIndex.length, 1)
     geometry.computeBoundingBox()
     geometry.computeBoundingSphere()
     return geometry

@@ -12,7 +12,7 @@ import {
 import type { BufferGeometry, ShaderMaterial } from 'three'
 import {
   createActorUniforms,
-  createCreatureMaterial,
+  createCreatureMaterials,
 } from '../experience/creatureMaterial'
 import { loadModel } from '../experience/models'
 import { world } from '../experience/world'
@@ -57,13 +57,13 @@ for (const [key, url] of [
   world[key].value = texture
 }
 
-let last: Mesh<BufferGeometry, ShaderMaterial> | null = null
+let last: Mesh<BufferGeometry, ShaderMaterial | ShaderMaterial[]> | null = null
 
 window.draw = async (id, pose = 0, flash = 0, day = 0) => {
   if (last) {
     scene.remove(last)
     last.geometry.dispose()
-    last.material.dispose()
+    for (const material of [last.material].flat()) material.dispose()
   }
   const spec = MODELS[id]
   const { geometry, map } = await loadModel(id, spec)
@@ -72,18 +72,20 @@ window.draw = async (id, pose = 0, flash = 0, day = 0) => {
   uniforms.uFlash.value.x = flash
   uniforms.uFlash.value.y = 0.35
   uniforms.uFlap.value.y = 1
-  const material = createCreatureMaterial(uniforms, {
+  const material = createCreatureMaterials(uniforms, {
     posed: Boolean(geometry.getAttribute('aPose')),
     map,
     clear: spec.clear ?? false,
   })
   // The app applies film response later, in its own pass.
-  material.fragmentShader = material.fragmentShader.replace(
-    /}\s*$/,
-    `vec3 x = gl_FragColor.rgb;
+  for (const part of [material].flat()) {
+    part.fragmentShader = part.fragmentShader.replace(
+      /}\s*$/,
+      `vec3 x = gl_FragColor.rgb;
      x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
      gl_FragColor.rgb = pow(x, vec3(1.0 / 2.2)); }`,
-  )
+    )
+  }
   last = new Mesh(geometry, material)
   scene.add(last)
   geometry.computeBoundingBox()

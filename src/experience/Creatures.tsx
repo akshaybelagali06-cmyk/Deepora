@@ -8,7 +8,7 @@ import type { Act, ModelSpec } from '../models/types'
 import { useExploration } from '../stores/exploration'
 import { createActor } from './actor'
 import type { Actor } from './actor'
-import { createActorUniforms, createCreatureMaterial } from './creatureMaterial'
+import { createActorUniforms, createCreatureMaterials } from './creatureMaterial'
 import { createGlowBurst } from './glowBurst'
 import { loadModel } from './models'
 import { createSchool } from './school'
@@ -18,10 +18,11 @@ import { stage } from './world'
 
 const MAX_FRAME_DELTA = 0.1
 
+type Skin = ShaderMaterial | ShaderMaterial[]
+
 interface Living {
   body: Group
-  mesh:
-    Mesh<BufferGeometry, ShaderMaterial> | InstancedMesh<BufferGeometry, ShaderMaterial>
+  mesh: Mesh<BufferGeometry, Skin> | InstancedMesh<BufferGeometry, Skin>
   map: Texture | null
   actor: Actor
   presence: Presence
@@ -46,7 +47,7 @@ function bringToLife(
   acts: Readonly<Record<string, string>>,
 ): Living {
   const uniforms = createActorUniforms(spec)
-  const material = createCreatureMaterial(uniforms, {
+  const material = createCreatureMaterials(uniforms, {
     posed: Boolean(geometry.getAttribute('aPose')),
     map,
     clear: spec.clear ?? false,
@@ -132,7 +133,7 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
       if (!made) return
       presences.delete(id)
       made.mesh.geometry.dispose()
-      made.mesh.material.dispose()
+      for (const material of [made.mesh.material].flat()) material.dispose()
       if ('isInstancedMesh' in made.mesh) made.mesh.dispose()
       made.map?.dispose()
     }

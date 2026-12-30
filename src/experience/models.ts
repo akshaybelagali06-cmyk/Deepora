@@ -15,6 +15,7 @@ interface ShapeMessage {
   error?: string
   attributes: { name: string; array: TypedArray; itemSize: number }[]
   index: Uint32Array<ArrayBuffer> | undefined
+  groups: BufferGeometry['groups']
 }
 
 type Waiting = {
@@ -25,14 +26,14 @@ type Waiting = {
 const waiting = new Map<string, Waiting[]>()
 let worker: Worker | null = null
 
-function shapeInWorker(id: string): Promise<BufferGeometry> {
+function shapeInWorker(id: string, detail: number): Promise<BufferGeometry> {
   worker ??= createWorker()
   const line = waiting.get(id)
   return new Promise((resolve, reject) => {
     if (line) line.push({ resolve, reject })
     else {
       waiting.set(id, [{ resolve, reject }])
-      worker?.postMessage(id)
+      worker?.postMessage({ id, detail })
     }
   })
 }
@@ -58,12 +59,13 @@ function createWorker(): Worker {
   return next
 }
 
-function toGeometry({ attributes, index }: ShapeMessage): BufferGeometry {
+function toGeometry({ attributes, index, groups }: ShapeMessage): BufferGeometry {
   const geometry = new BufferGeometry()
   for (const { name, array, itemSize } of attributes) {
     geometry.setAttribute(name, new BufferAttribute(array, itemSize))
   }
   if (index) geometry.setIndex(new BufferAttribute(index, 1))
+  geometry.groups = groups
   geometry.computeBoundingSphere()
   return geometry
 }
@@ -102,14 +104,15 @@ async function readFile(spec: ModelSpec, url: string): Promise<LoadedModel> {
   plain.setIndex(packed.getIndex())
   plain.applyMatrix4(mesh.matrixWorld)
   packed.dispose()
-  const { dress } = spec
-  DRESSES[dress ?? 'plain'](plain)
-  plain.computeBoundingSphere()
-  return { geometry: plain, map }
+  const geometry = DRESSES[spec.dress ?? 'plain'](plain)
+  geometry.computeBoundingSphere()
+  return { geometry, map }
 }
 
 /** Loads one animal. The caller owns the result and must dispose it. */
 export async function loadModel(id: string, spec: ModelSpec): Promise<LoadedModel> {
   if (spec.file) return readFile(spec, spec.file)
-  return { geometry: await shapeInWorker(id), map: null }
+  // Hundreds of small bodies need fewer triangles each.
+  const detail = spec.school ? 0.55 : 1
+  return { geometry: await shapeInWorker(id, detail), map: null }
 }

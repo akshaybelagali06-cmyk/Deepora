@@ -41,7 +41,16 @@ export function createActorUniforms(spec: ModelSpec) {
 
 export type ActorUniforms = ReturnType<typeof createActorUniforms>
 
-export function createCreatureMaterial(
+/** One material, or a solid and a see-through one that share every uniform. */
+export function createCreatureMaterials(
+  uniforms: ActorUniforms,
+  options: { posed: boolean; map: Texture | null; clear: boolean },
+): ShaderMaterial | ShaderMaterial[] {
+  const solid = createMaterial(uniforms, { ...options, clear: false })
+  return options.clear ? [solid, createMaterial(uniforms, options)] : solid
+}
+
+function createMaterial(
   uniforms: ActorUniforms,
   options: { posed: boolean; map: Texture | null; clear: boolean },
 ): ShaderMaterial {
@@ -55,6 +64,9 @@ export function createCreatureMaterial(
     fragmentShader: CREATURE_FRAGMENT_SHADER,
     side: DoubleSide,
     transparent: options.clear,
+    // Far side first, then near side, or clear bodies show stripes.
+    forceSinglePass: !options.clear,
+    depthWrite: !options.clear,
     premultipliedAlpha: true,
     toneMapped: false,
   })
