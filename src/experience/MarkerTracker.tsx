@@ -57,7 +57,13 @@ export function MarkerTracker() {
       if (hidden) continue
       if (!presence) {
         // Stories have no body of their own, so they follow their place in the dive.
-        spotAt.current.set(0, -(LAYOUT.y.get(id) ?? 0), 0)
+        // Beside the picture on a wide screen, under it on a tall one.
+        const wide = size.width >= size.height
+        spotAt.current.set(
+          stage.viewWidth * (wide ? -0.24 : -0.11),
+          -(LAYOUT.y.get(id) ?? 0) - (wide ? 0 : stage.viewHeight * 0.2),
+          0,
+        )
         place(element, spotAt.current)
         continue
       }

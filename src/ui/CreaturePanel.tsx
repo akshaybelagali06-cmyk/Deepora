@@ -99,12 +99,7 @@ function Details({ creature }: { creature: Creature }) {
           ) : null}
           <div>
             <dt>What you see</dt>
-            <dd>
-              {creature.behaviour}
-              {creature.behaviourSource
-                ? null
-                : ' Its behaviour is not yet observed, so this movement is borrowed from close relatives.'}
-            </dd>
+            <dd>{creature.behaviour}</dd>
           </div>
         </dl>
         <SizeComparison creature={creature} />

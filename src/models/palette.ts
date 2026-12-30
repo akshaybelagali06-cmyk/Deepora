@@ -5,6 +5,13 @@ import type { Vec3 } from './kit'
  * submarine lamp. Interface colours live in src/styles/tokens.css.
  */
 export const INK = {
+  kelp: [0.17, 0.115, 0.018],
+  suit: [0.018, 0.02, 0.024],
+  suitPanel: [0.05, 0.07, 0.09],
+  fin: [0.42, 0.3, 0.03],
+  tank: [0.42, 0.4, 0.36],
+  skin: [0.4, 0.24, 0.17],
+  kelpStalk: [0.12, 0.1, 0.03],
   pale: [0.62, 0.5, 0.42],
   lens: [0.34, 0.4, 0.46],
   vampire: [0.135, 0.024, 0.017],
@@ -137,3 +144,89 @@ export const INK = {
 
 /** Most deep-sea light is blue, because blue travels furthest through water. */
 export const BLUE_LIGHT: Vec3 = [0.12, 0.55, 1.0]
+
+export interface GroundTint {
+  /** Multiplies the stone photograph, or the iron and wood that use its relief. */
+  rock: Vec3
+  /** Multiplies the sediment photograph. */
+  mud: Vec3
+  /** How far sediment covers flat places, 0 to 1. */
+  cover: number
+  /** Photograph repeats per unit, depth of its relief and strength of its colours. */
+  grain: readonly [number, number, number]
+}
+
+export const GROUND = {
+  reef: {
+    rock: [2.6, 2.2, 1.7],
+    mud: [0.95, 0.95, 0.92],
+    cover: 0.75,
+    grain: [0.42, 1, 1],
+  },
+  sand: {
+    rock: [2.2, 2, 1.7],
+    mud: [0.95, 0.95, 0.9],
+    cover: 1,
+    grain: [0.42, 0.8, 1],
+  },
+  slope: {
+    rock: [1.9, 1.75, 1.6],
+    mud: [0.75, 0.75, 0.75],
+    cover: 0.55,
+    grain: [0.4, 1, 1],
+  },
+  mud: {
+    rock: [1.5, 1.4, 1.3],
+    mud: [0.62, 0.62, 0.62],
+    cover: 1,
+    grain: [0.4, 0.7, 1],
+  },
+  basalt: {
+    rock: [0.75, 0.78, 0.82],
+    mud: [0.32, 0.28, 0.24],
+    cover: 0.35,
+    grain: [0.45, 1.2, 1],
+  },
+  plain: {
+    rock: [1.6, 1.5, 1.4],
+    mud: [0.8, 0.76, 0.72],
+    cover: 1,
+    grain: [0.36, 0.75, 1],
+  },
+  trench: {
+    rock: [1.35, 1.2, 1.05],
+    mud: [0.62, 0.54, 0.44],
+    cover: 0.65,
+    grain: [0.38, 1.1, 1],
+  },
+  rust: {
+    rock: [2.3, 1.15, 0.6],
+    mud: [0.6, 0.52, 0.44],
+    cover: 0.6,
+    grain: [0.5, 0.8, 0.7],
+  },
+  wood: {
+    rock: [2, 1.35, 0.85],
+    mud: [0.6, 0.52, 0.42],
+    cover: 0.35,
+    grain: [0.6, 0.6, 0.6],
+  },
+  steel: {
+    rock: [1.5, 1.4, 1.3],
+    mud: [0.62, 0.56, 0.5],
+    cover: 0.55,
+    grain: [0.5, 0.7, 0.6],
+  },
+  paint: {
+    rock: [4.6, 4.7, 4.8],
+    mud: [0.9, 0.9, 0.9],
+    cover: 0,
+    grain: [0.5, 0.22, 0.15],
+  },
+  mineral: {
+    rock: [0.9, 0.9, 0.9],
+    mud: [0.35, 0.33, 0.3],
+    cover: 0.1,
+    grain: [0.6, 1.3, 1],
+  },
+} as const satisfies Record<string, GroundTint>

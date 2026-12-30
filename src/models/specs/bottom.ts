@@ -1,8 +1,6 @@
-import type { ModelSpec, Motion } from '../types'
+import type { ModelSpec } from '../types'
+import { still } from './motion'
 
-const still = (sway: number, speed = 0.35, ripple = 3): Motion => ({
-  sway: [sway, speed, ripple],
-})
 const JELLY_SKIN = [4, 0.001, 0, 0.3] as const
 
 /** Worms, sea cucumbers, crustaceans and animals of the seabed, made in code. */
@@ -365,7 +363,7 @@ export const BOTTOM_MODELS: Readonly<Record<string, ModelSpec>> = {
     skin: JELLY_SKIN,
     clear: true,
     motion: { ...still(0.03, 0.25, 2), pulse: [0.05, 0, 0.2] },
-    habit: 'fixed',
+    habit: 'hover',
     notice: 'withdraw',
     special: [{ act: 'pump', from: 0.2, to: 6 }],
     points: { body: [0.08, 0.34, 0.08], stalk: [0, -0.2, 0.01] },

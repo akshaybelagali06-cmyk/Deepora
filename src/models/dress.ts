@@ -164,6 +164,27 @@ export const DRESSES: Readonly<
     thin: 0.6,
     wet: 0.7,
   })),
+  // The file has no colours: a dark suit, bare hands, a steel tank and yellow fins.
+  diver: dress((p) => {
+    const tank = smooth(0.08, 0.1, p.z) * smooth(0.02, 0.05, p.y)
+    const fins = smooth(-0.29, -0.32, p.y)
+    const hand = smooth(0.13, 0.145, p.x) * smooth(-0.05, 0.02, p.y)
+    const panel = smooth(0.5, 0.56, noise2(p.x * 9 + 4, p.y * 7 + 9)) * (1 - fins)
+    return {
+      color: mix(
+        mix(
+          mix(mix(INK.suit, INK.suitPanel, 0.7 * panel), INK.tank, tank),
+          INK.skin,
+          hand,
+        ),
+        INK.fin,
+        fins,
+      ),
+      wet: 0.45,
+      // The bubbles in the file are solid; moving ones replace them.
+      alpha: p.y > 0.33 ? 0 : 1,
+    }
+  }),
   dugong: dress(
     (p) => ({
       color: mix(

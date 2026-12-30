@@ -6,8 +6,6 @@ export interface Milestone {
   text: string
   sourceName: string
   sourceUrl: string
-  /** What the scene shows beside the text. */
-  scene: 'diver' | 'wreck' | 'line'
-  length: number
+  /** Height it needs on screen, in world units. */
   height: number
 }

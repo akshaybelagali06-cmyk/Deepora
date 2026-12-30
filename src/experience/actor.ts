@@ -20,6 +20,7 @@ export interface ActorPlace {
 export interface Actor {
   state: ActorState
   position: Vector3
+  home: Vector3
   yaw: number
   /** Plays the animal's special behaviour from the start. */
   perform: () => void
@@ -101,6 +102,7 @@ export function createActor(
   const actor: Actor = {
     state: 'idle',
     position,
+    home,
     yaw,
     perform: () => {
       special = 0

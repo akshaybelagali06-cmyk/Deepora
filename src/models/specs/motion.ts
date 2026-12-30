@@ -24,3 +24,7 @@ export const DART: readonly Beat[] = [
   { act: 'dart', from: 0.2, to: 2.4 },
   { act: 'nod', from: 1.6, to: 4, amount: 0.4 },
 ]
+
+export const still = (sway: number, speed = 0.35, ripple = 3): Motion => ({
+  sway: [sway, speed, ripple],
+})

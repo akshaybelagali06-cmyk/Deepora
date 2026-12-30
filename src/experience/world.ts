@@ -23,6 +23,10 @@ export const world = {
   uSkinDetail: { value: null as Texture | null },
   uCausticsTile: { value: null as Texture | null },
   uDetailNoise: { value: null as Texture | null },
+  uRockColor: { value: null as Texture | null },
+  uRockRelief: { value: null as Texture | null },
+  uMudColor: { value: null as Texture | null },
+  uMudRelief: { value: null as Texture | null },
 }
 
 /** Values for scene code that the shaders do not need. */

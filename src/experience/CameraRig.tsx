@@ -52,7 +52,9 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       const down = presence.height / (2 * half * (wide ? 0.55 : 0.36))
       const reach =
         Math.max(across, down, 0.75) * stage.orbitZoom + presence.length * 0.2
-      const pitch = clamp(stage.orbitPitch, -1.2, 1.2)
+      const pitch = presence.seated
+        ? clamp(stage.orbitPitch + 0.16, 0.05, 1.2)
+        : clamp(stage.orbitPitch, -1.2, 1.2)
       goal.current
         .set(
           Math.sin(stage.orbitYaw) * Math.cos(pitch),
@@ -69,7 +71,8 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       const drop = wide ? 0 : reach * half * 0.38
       goal.current.x += shiftX
       goal.current.z += shiftZ
-      goal.current.y -= drop
+      // Over ground the camera only looks down; it must not sink into the mud.
+      if (!presence.seated) goal.current.y -= drop
       lookGoal.current.x += shiftX
       lookGoal.current.z += shiftZ
       lookGoal.current.y -= drop

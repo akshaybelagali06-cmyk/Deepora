@@ -17,12 +17,15 @@ import {
 import { loadModel } from '../experience/models'
 import { world } from '../experience/world'
 import { MODELS } from '../models/specs'
+import { PROPS } from '../models/specs/props'
 
 // Development page: draws one animal from five sides so its body can be judged.
 // It is not part of the build.
 declare global {
   interface Window {
     draw?: (id: string, pose?: number, flash?: number, day?: number) => Promise<string>
+    /** Small picture without background, for lists and the size comparison. */
+    thumb?: (id: string) => Promise<string>
   }
 }
 
@@ -37,6 +40,7 @@ const VIEWS: readonly (readonly [number, number, number])[] = [
 ]
 const renderer = new WebGLRenderer({
   canvas,
+  alpha: true,
   antialias: true,
   preserveDrawingBuffer: true,
 })
@@ -65,7 +69,7 @@ window.draw = async (id, pose = 0, flash = 0, day = 0) => {
     last.geometry.dispose()
     for (const material of [last.material].flat()) material.dispose()
   }
-  const spec = MODELS[id]
+  const spec = MODELS[id] ?? PROPS[id]
   const { geometry, map } = await loadModel(id, spec)
   const uniforms = createActorUniforms(spec)
   uniforms.uPose.value = pose
@@ -136,4 +140,59 @@ window.draw = async (id, pose = 0, flash = 0, day = 0) => {
     .toArray()
     .map((n) => n.toFixed(2))
     .join(' x ')}`
+}
+
+const THUMB = 480
+window.thumb = async (id) => {
+  await window.draw?.(id, 0, 0, 0.45)
+  if (!last) throw new Error('Nothing to draw.')
+  const box = last.geometry.boundingBox
+  const centre = box?.getCenter(new Vector3()) ?? new Vector3()
+  const reach = box?.getSize(new Vector3()).length() ?? 1
+  camera.position
+    .set(0.3, 0.16, 1)
+    .normalize()
+    .multiplyScalar(reach * 2)
+    .add(centre)
+  camera.lookAt(centre)
+  world.uLampPosition.value
+    .copy(camera.position)
+    .add(new Vector3(-0.4 * reach, 0.6 * reach, 0))
+  world.uLampPower.value = (1.3 * (6 + (reach * 2) ** 2)) / 42
+  world.uLampDirection.value.copy(centre).sub(world.uLampPosition.value).normalize()
+  renderer.setClearColor(new Color(0, 0, 0), 0)
+  renderer.clear()
+  renderer.setScissorTest(false)
+  renderer.setSize(SIZE * 2, SIZE * 2)
+  renderer.setViewport(0, 0, SIZE * 2, SIZE * 2)
+  renderer.clear()
+  renderer.render(scene, camera)
+
+  // Cut to the edges of the animal, so its length fills the picture.
+  const full = document.createElement('canvas')
+  full.width = full.height = SIZE * 2
+  const pen = full.getContext('2d', { willReadFrequently: true })
+  if (!pen) throw new Error('No drawing surface.')
+  pen.drawImage(canvas, 0, 0)
+  const { data } = pen.getImageData(0, 0, full.width, full.height)
+  let [left, top, right, bottom] = [full.width, full.height, 0, 0]
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 24) continue
+    const x = (i / 4) % full.width
+    const y = Math.floor(i / 4 / full.width)
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+    top = Math.min(top, y)
+    bottom = Math.max(bottom, y)
+  }
+  const [w, h] = [right - left + 1, bottom - top + 1]
+  const scale = Math.min(THUMB / Math.max(w, h), 1)
+  const small = document.createElement('canvas')
+  small.width = Math.max(1, Math.round(w * scale))
+  small.height = Math.max(1, Math.round(h * scale))
+  small
+    .getContext('2d')
+    ?.drawImage(full, left, top, w, h, 0, 0, small.width, small.height)
+  renderer.setSize(SIZE * VIEWS.length, SIZE)
+  return small.toDataURL('image/webp', 0.82)
 }

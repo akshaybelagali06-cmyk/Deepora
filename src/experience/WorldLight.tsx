@@ -42,6 +42,10 @@ export function WorldLight({
     world.uSkinDetail.value = textures.skinDetail
     world.uCausticsTile.value = textures.causticsTile
     world.uDetailNoise.value = textures.detailNoise
+    world.uRockColor.value = textures.rockColor
+    world.uRockRelief.value = textures.rockRelief
+    world.uMudColor.value = textures.mudColor
+    world.uMudRelief.value = textures.mudRelief
   }, [textures])
 
   useFrame((state, delta) => {
@@ -117,15 +121,15 @@ export function WorldLight({
     let count = 0
     for (const stop of STOPS) {
       const y = LAYOUT.y.get(stop.id) ?? 0
-      if (Math.abs(y - stage.y) > margin + stop.length / 2) continue
+      if (Math.abs(y - stage.y) > margin + stop.reach) continue
       count += 1
       if (store.activeIds.includes(stop.id)) same += 1
     }
     if (count !== store.activeIds.length || same !== count) {
       useExploration.setState({
         activeIds: STOPS.filter(
-          ({ id, length }) =>
-            Math.abs((LAYOUT.y.get(id) ?? 0) - stage.y) <= margin + length / 2,
+          ({ id, reach }) =>
+            Math.abs((LAYOUT.y.get(id) ?? 0) - stage.y) <= margin + reach,
         ).map(({ id }) => id),
       })
     }

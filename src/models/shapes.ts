@@ -3,8 +3,10 @@ import { vampireSquid } from './build/cephalopods'
 import * as fish from './build/fish'
 import * as crustaceans from './build/crustaceans'
 import * as jellies from './build/jellies'
+import * as places from './build/places'
 import * as seabed from './build/seabed'
 import * as squids from './build/squids'
+import * as vessels from './build/vessels'
 import * as worms from './build/worms'
 
 /** `pose` runs from 0 (relaxed) to 1 (the special pose). */
@@ -89,6 +91,17 @@ export const SHAPES: Readonly<Record<string, Shape>> = {
   'sea-lily': seabed.seaLily,
   'hadal-anemone': seabed.hadalAnemone,
   xenophyophore: seabed.xenophyophore,
+  'rock-ledge': places.rockLedge,
+  'mud-plain': places.mudPlain,
+  cliff: places.cliff,
+  chimney: places.chimney,
+  kelp: places.kelp,
+  'liner-bow': vessels.linerBow,
+  'sailing-ship': vessels.sailingShip,
+  battleship: vessels.battleship,
+  'destroyer-bow': vessels.destroyerBow,
+  bathysphere: vessels.bathysphere,
+  trieste: vessels.trieste,
 }
 
 /** Shapes with a second pose to blend to. */

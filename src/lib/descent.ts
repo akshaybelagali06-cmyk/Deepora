@@ -1,38 +1,42 @@
 import { CREATURES } from '../data/creatures'
 import { MILESTONES } from '../data/milestones'
+import { PLACES } from '../data/places'
 import { MODELS } from '../models/specs'
 import type { Creature } from '../types/creature'
 import type { Milestone } from '../types/milestone'
 import { createLayout, displaySize } from './layout'
 
-export type Stop =
-  | { kind: 'creature'; id: string; depthM: number; length: number; creature: Creature }
-  | {
-      kind: 'milestone'
-      id: string
-      depthM: number
-      length: number
-      milestone: Milestone
-    }
+interface Base {
+  id: string
+  depthM: number
+  /** How far above and below its middle it can still be seen. */
+  reach: number
+}
 
-const creatureStops = CREATURES.filter(({ model }) => model in MODELS).map(
-  (creature): Stop => {
-    const spec = MODELS[creature.model]
-    return {
-      kind: 'creature',
-      id: creature.id,
-      depthM: creature.depthM,
-      length: spec.length ?? displaySize(creature.sizeM),
-      creature,
-    }
-  },
-)
+/** Rocks and wrecks stand further back, so they come into view earlier. */
+const PLACE_REACH = 4
+
+export type Stop =
+  | (Base & { kind: 'creature'; length: number; creature: Creature })
+  | (Base & { kind: 'milestone'; milestone: Milestone })
+
+const creatureStops = CREATURES.map((creature): Stop => {
+  const length = MODELS[creature.model].length ?? displaySize(creature.sizeM)
+  return {
+    kind: 'creature',
+    id: creature.id,
+    depthM: creature.depthM,
+    length,
+    reach: length / 2 + (creature.id in PLACES ? PLACE_REACH : 0),
+    creature,
+  }
+})
 
 const milestoneStops = MILESTONES.map((milestone): Stop => ({
   kind: 'milestone',
   id: milestone.id,
   depthM: milestone.depthM,
-  length: milestone.length,
+  reach: milestone.height / 2 + PLACE_REACH,
   milestone,
 }))
 

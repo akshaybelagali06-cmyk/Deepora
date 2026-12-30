@@ -252,7 +252,8 @@ void main() {
   float thin = vLook.w;
 
   vec3 v = normalize(cameraPosition - vWorld);
-  vec3 n = normalize(vNormal);
+  // Some scans have points without a direction; those face the camera.
+  vec3 n = length(vNormal) > 1e-4 ? normalize(vNormal) : v;
   if (dot(n, v) < 0.0) n = -n;
   vec3 smoothNormal = n;
 

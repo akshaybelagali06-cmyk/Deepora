@@ -7,6 +7,8 @@ export interface Presence {
   position: Vector3
   length: number
   height: number
+  /** Stands on the ground, so the camera must stay above it. */
+  seated: boolean
   /** Body points in world space, by key. */
   points: Readonly<Record<string, Vector3>>
   perform: () => void

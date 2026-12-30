@@ -16,7 +16,8 @@ export interface Layout {
 }
 
 const FIRST_GAP = 4.6
-const LAST_GAP = 4.2
+/** The dive ends on the bottom, just below the last stop. */
+const LAST_GAP = 1.5
 const GAP = 2.5
 const QUIET_EVERY = 7
 const QUIET_GAP = 3.4
@@ -40,8 +41,7 @@ export function createLayout(items: readonly LayoutItem[]): Layout {
     knots.push({ y: cursor, depthM: item.depthM })
   })
 
-  const last = sorted.length > 0 ? sorted[sorted.length - 1].height / 2 : 0
-  const length = cursor + last + LAST_GAP
+  const length = cursor + LAST_GAP
   knots.push({ y: length, depthM: DISPLAY_MAX_DEPTH_M })
   return { knots, y, length }
 }
