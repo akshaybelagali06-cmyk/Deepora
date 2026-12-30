@@ -1,9 +1,5 @@
 export type ZoneId =
-  | 'epipelagic'
-  | 'mesopelagic'
-  | 'bathypelagic'
-  | 'abyssopelagic'
-  | 'hadalpelagic'
+  'epipelagic' | 'mesopelagic' | 'bathypelagic' | 'abyssopelagic' | 'hadalpelagic'
 
 export type ZoneColorToken =
   | '--color-zone-epipelagic'
@@ -15,10 +11,7 @@ export type ZoneColorToken =
 export interface Zone {
   id: ZoneId
   name: string
-  commonName: string
   depthMin: number
   depthMax: number
-  scrollWeight: number
   colorToken: ZoneColorToken
-  summary: string
 }

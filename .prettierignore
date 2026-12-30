@@ -5,5 +5,4 @@ coverage/
 package-lock.json
 AGENTS.md
 SPEC.md
-design.md
 tsconfig.json

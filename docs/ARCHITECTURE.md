@@ -42,50 +42,37 @@ never written to localStorage.
 ## Phase 1b scene modules
 
 - OceanCanvas configures the R3F Canvas camera (`near 0.1`, `far 1200`),
-  initial DPR cap from `detectInitialQualityTier`, renderer options
-  (`shadows={false}`), accessible canvas handling (`aria-hidden="true"`,
-  `tabIndex={-1}` on `gl.domElement`), `webglcontextlost` recovery notice, and
-  WebGL / texture-load fallbacks, and mounts OceanScene.
+  medium-tier DPR cap, renderer options (`shadows={false}`), and WebGL
+  fallback, and mounts OceanScene.
 - OceanScene composes the scene, subscribes to the runtime reduced-motion
-  preference, and renders nothing until the baked textures resolve.
-- useSceneTextures loads the four project-authored textures once per attempt,
-  configures filtering/wrapping, disposes them on unmount or failure, exposes
-  `status` (`loading` | `ready` | `error`) plus `retry`, and handles cancelled
-  StrictMode loads without touching state.
+  preference, and owns the current quality-tier React state. It renders
+  nothing until the baked textures resolve.
+- useSceneTextures loads the four project-authored textures once per mount,
+  configures filtering/wrapping, and disposes them on unmount; a cancelled
+  StrictMode first load disposes its textures without touching state.
 - WaterSurface is the overhead wave plane. Its 96×96 grid is radially remapped
-  in the vertex shader (extent 420 m, centered at z = -14 m, edge expansion
-  1.9) so vertices stay dense above the camera while the far edge sits beyond
-  the range where water extinction hides it, removing any visible plane
-  boundary. The vertex shader sums five analytic directional swells (smoothly
-  attenuated toward the far edge) for height and base normal; the fragment
-  shader applies subtle noise domain warping, three scrolling normal-map
-  samples, a Snell-window split between total internal reflection and refracted
-  sky, two scrolling layers of the caustic tile, sun glow and distance-faded
-  glints, and a noise haze multiplier. All colours resolve from design tokens.
+  in the vertex shader (extent 640 m, edge expansion 1.9) so vertices stay
+  dense near the camera while the far edge sits beyond the range where water
+  extinction hides it, removing any visible plane boundary. The vertex shader
+  sums four analytic directional swells for height and base normal; the
+  fragment shader layers three scrolling normal-map samples, a Snell-window
+  split between total internal reflection and refracted sky, two scrolling
+  layers of the caustic tile, sun glow and distance-faded glints, and a noise
+  haze multiplier. All colours resolve from design tokens.
 - MarineSnow is one instanced draw call using an InstancedBufferGeometry and a
-  4×4 sprite atlas inside a 30×22×30 m camera-wrapping box. Seeded offsets
-  place 32% of particles in local clusters across three organic size tiers;
-  the vertex shader drifts and tumbles them along gentle current eddies,
-  modulates density with a scrolling noise field, samples a sprite cell, and
-  pre-attenuates tint by depth and distance with a non-zero deep-water floor.
-  Instance count follows the quality tier, capped at 5,000, and alpha fades out
-  from 14 to 23 m.
+  4×4 sprite atlas. Seeded offsets place 32% of particles in local clusters;
+  the vertex shader drifts and wraps them around the camera, modulates density
+  with a scrolling noise field, samples a sprite cell, and pre-attenuates tint
+  by depth and distance. Instance count follows the quality tier, capped at
+  5,000, and alpha fades out from 10 to 18 m.
 - RenderPipeline takes over rendering from R3F (`useFrame` priority 1) and
   owns the three passes: scene → render target with depth texture, volumetric
   ray march → low-resolution target, and a fullscreen composite → canvas.
 - CameraRig is the sole camera transform writer. It frames the scene slightly
   upward (target height 0.85) and applies slow damped drift, both stopped under
   reduced motion.
-- `src/lib/environmentOptics.ts` holds pure, zero-allocation depth-optics math
-  (`createDepthOpticsState`, `updateDepthOpticsState`, `computeSunStrength`,
-  `computeShaftStrength`, `computeSnowAmbientFloor`, `computeExtinctionScale`,
-  `computeTurbidityStrength`) mapping `0–10,935 m` continuously across the CSS
-  depth tokens, covered by `src/lib/environmentOptics.test.ts` (defaulting to
-  `0 m` in Phase 1b until Phase 1c connects scroll progress).
-- `src/lib/quality.ts` holds the pure hysteresis state machine and
-  `detectInitialQualityTier` (conservative `'medium'` default, `'low'` fallback
-  when `hardwareConcurrency <= 2`, `deviceMemory <= 2`, or HDR float render
-  targets are unavailable).
+- QualityController is the camera frame sampler; `src/lib/quality.ts` holds
+  the pure hysteresis state machine.
 - `src/config/underwaterOptics.ts` holds art-directed optical constants (sun
   direction, surface height/extent, per-channel extinction, volumetric range,
   atlas grid). They shape visibility and falloff and are not presented as
@@ -113,25 +100,21 @@ compositing that the default R3F render path cannot express without a
 post-processing dependency. In order:
 
 1. Scene pass: WaterSurface and MarineSnow render into an offscreen render
-   target with a sampling depth texture, cleared to transparent black
-   `(0, 0, 0, 0)` so open-water pixels do not add ink clear radiance onto the
-   water background.
+   target with a sampling depth texture, cleared to the ink token.
 2. Volumetric pass: a fullscreen fragment shader marches up to `uStepCount`
    samples per pixel along each view ray at low resolution, stopping at the
    scene depth. At each sample it projects the point back up the sun direction
    onto the surface plane and samples two scrolling `detail-noise` fbm fields
-   coupled with `caustics-tile` to shape soft diagonal shafts, modulated by
-   breakup noise, exponential vertical falloff, `uShaftStrength`, depth tint,
-   and a two-lobe forward-scatter phase term. The pass is skipped when
-   `uShaftStrength <= 0.001`.
+   to shape soft diagonal shafts, modulated by breakup noise, exponential
+   vertical falloff, depth tint, and a two-lobe forward-scatter phase term.
+   It reads no caustics texture.
 3. Composite pass: for geometry pixels, per-channel Beer–Lambert extinction
-   (`exp(-extinction * extinctionScale * distance)`) blends the linear scene
-   colour over a depth-parameterized `waterBackground` gradient with directional
-   sun scattering and three-layer parallax turbidity wisps built from the depth
-   tokens; open-water pixels add the pre-attenuated snow over that background.
-   The tent-filtered volumetric result is added when active, then a single ACES
-   tone map, linear-to-sRGB conversion, and per-pixel hash dither (1/255)
-   produce the final 8-bit output. There is no bloom pass.
+   (`exp(-extinction * distance)`) blends the linear scene colour over an
+   analytic `waterBackground` gradient built from the depth tokens; open-water
+   pixels add the pre-attenuated snow over that background. The tent-filtered
+   volumetric result is added, then a single ACES tone map, linear-to-sRGB
+   conversion, and per-pixel hash dither (1/255) produce the final 8-bit
+   output. There is no bloom pass.
 
 HDR render target rationale: surface glints, the sun glow, and additive
 shafts exceed 1.0 in linear light, and the composite adds them before tone
@@ -204,9 +187,7 @@ intact, but real-time shadows are disabled for Stage 1 across every tier
 shadow-casting lights or meshes); the shadow settings will be revisited when a
 later phase approves real-time shadows.
 
-Quality starts at `'medium'` on capable devices and falls back to `'low'`
-immediately when safe browser capability hints indicate constrained hardware or
-missing HDR render-target extensions (`detectInitialQualityTier`). After a 2 second
+Quality always starts at the medium tier on every device. After a 2 second
 warm-up, QualityController samples frame deltas and uses sustained-FPS
 hysteresis from QUALITY_THRESHOLDS: 5 second downgrade windows (below 50 FPS
 moves high to medium, below 30 FPS moves to low) and 10 second recovery
@@ -216,13 +197,15 @@ second, and updates only DPR, particle instance count, volumetric settings,
 and target format through a low-frequency React update. FPS sampling itself
 stays in refs.
 
-The Stage 1b production build (after remediation) is 1,171.86 kB raw /
-320.57 kB gzip for the main JS bundle (+7.86 kB / +0.68% over the earlier Stage
-1b build); CSS is 13.47 kB raw / 3.70 kB gzip. The build also ships 2.62 MiB of
-PNG textures copied from `public/textures/` to `dist/textures/`. The Drei Stats
-FPS counter is loaded through a development-only dynamic import and does not
-appear in the production asset list. The existing Vite chunk-size warning
-remains because Three.js and R3F exceed 500 kB minified.
+The Stage 1b production build is 1,164.00 kB raw / 318.23 kB gzip for the main
+JS bundle, up 27.65 kB raw (2.4%) from the 1,136.35 kB Phase 1a bundle and
+15.13 kB raw (1.3%) from the first Stage 1b build; the growth is the manual
+pipeline, composite shaders, and texture loader. CSS is 12.98 kB raw /
+3.59 kB gzip. The build also ships 2.62 MiB of PNG textures copied from
+`public/textures/` to `dist/textures/`. The Drei Stats FPS counter is loaded
+through a development-only dynamic import and does not appear in the
+production asset list. The existing Vite chunk-size warning remains because
+Three.js and R3F exceed 500 kB minified.
 
 ### Visual QA (Stage 1b)
 

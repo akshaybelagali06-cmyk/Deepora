@@ -1,7 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
-  Color,
   DepthTexture,
   HalfFloatType,
   LinearFilter,
@@ -19,7 +18,7 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from 'three'
-import type { PerspectiveCamera, Texture, WebGLRenderer } from 'three'
+import type { Color, PerspectiveCamera, Texture, WebGLRenderer } from 'three'
 import { SCENE_QUALITY_SETTINGS } from '../config/sceneQuality'
 import {
   EXTINCTION_RGB,
@@ -29,20 +28,11 @@ import {
 } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { createTokenColor } from '../lib/designTokens'
-import { scrollToDepth } from '../lib/depth'
-import {
-  createDepthOpticsState,
-  updateDepthOpticsState,
-  type DepthOpticsState,
-  type DepthStopColors,
-} from '../lib/environmentOptics'
-import { useExplorationStore } from '../stores/explorationStore'
 import type { QualityTier } from '../types/quality-tier'
 import {
   COMPOSITE_FRAGMENT_SHADER,
   VOLUMETRIC_FRAGMENT_SHADER,
 } from './pipelineShaders'
-import { dampSceneProgress, MAX_SCENE_FRAME_DELTA } from './sceneMotion'
 import { FULLSCREEN_VERTEX_SHADER } from './underwaterShaders'
 
 interface RenderPipelineProps {
@@ -51,9 +41,10 @@ interface RenderPipelineProps {
   reducedMotion: boolean
 }
 
+const MAX_FRAME_DELTA = 0.1
 const EXPOSURE = 1.0
 const BACKGROUND_INTENSITY = 1.0
-const VOLUMETRIC_INTENSITY = 0.18
+const VOLUMETRIC_INTENSITY = 0.065
 
 type SharedUniforms = {
   uCameraWorld: { value: Matrix4 }
@@ -68,32 +59,27 @@ type SharedUniforms = {
   uColorSurface: { value: Color }
   uColorDepth200: { value: Color }
   uColorDepth1000: { value: Color }
+  uColorDepth4000: { value: Color }
+  uColorDepth6000: { value: Color }
+  uColorInk: { value: Color }
+  uColorHighlight: { value: Color }
   uDetailNoise: { value: Texture }
 }
 
 type VolumetricUniforms = SharedUniforms & {
   uSceneDepth: { value: Texture }
-  uCausticsTile: { value: Texture }
   uSurfaceHeight: { value: number }
   uMaxDistance: { value: number }
   uStepCount: { value: number }
   uIntensity: { value: number }
-  uShaftStrength: { value: number }
 }
 
 type CompositeUniforms = SharedUniforms & {
   uSceneColor: { value: Texture }
   uSceneDepth: { value: Texture }
   uVolumetric: { value: Texture }
-  uWaterTopColor: { value: Color }
-  uWaterHorizonColor: { value: Color }
-  uWaterDeepColor: { value: Color }
   uExposure: { value: number }
   uBackgroundIntensity: { value: number }
-  uSunStrength: { value: number }
-  uShaftStrength: { value: number }
-  uExtinctionScale: { value: number }
-  uTurbidityStrength: { value: number }
   uVolumetricTexel: { value: Vector2 }
 }
 
@@ -115,9 +101,7 @@ interface PipelineResources {
   sharedUniforms: SharedUniforms
   volumetricUniforms: VolumetricUniforms
   compositeUniforms: CompositeUniforms
-  palette: DepthStopColors
-  optics: DepthOpticsState
-  clearColorZero: Color
+  clearColor: Color
 }
 
 function supportsHdrTargets(gl: WebGLRenderer): boolean {
@@ -194,10 +178,9 @@ function createResources(
   textures: SceneTextures,
   width: number,
   height: number,
-  initialTier: QualityTier,
 ): PipelineResources {
   const hdrCapable = supportsHdrTargets(gl)
-  const initialSettings = SCENE_QUALITY_SETTINGS[initialTier]
+  const initialSettings = SCENE_QUALITY_SETTINGS.medium
   const useHdr = initialSettings.hdrTarget && hdrCapable
   const scene = createSceneTarget(width, height, useHdr)
   const [volumetricWidth, volumetricHeight] = volumetricSize(
@@ -211,16 +194,15 @@ function createResources(
     useHdr,
   )
 
-  const palette: DepthStopColors = {
+  const colors = {
     surface: createTokenColor('--color-depth-surface'),
     depth200: createTokenColor('--color-depth-200m'),
     depth1000: createTokenColor('--color-depth-1000m'),
     depth4000: createTokenColor('--color-depth-4000m'),
     depth6000: createTokenColor('--color-depth-6000m'),
-    depth10935: createTokenColor('--color-depth-10935m'),
-    textMuted: createTokenColor('--color-text-muted'),
+    ink: createTokenColor('--color-ocean-ink'),
+    highlight: createTokenColor('--color-text-primary'),
   }
-  const optics = createDepthOpticsState(palette)
 
   const sharedUniforms: SharedUniforms = {
     uCameraWorld: { value: new Matrix4() },
@@ -232,21 +214,23 @@ function createResources(
     uSunDirection: { value: new Vector3(...SUN_DIRECTION).normalize() },
     uExtinction: { value: new Vector3(...EXTINCTION_RGB) },
     uTime: { value: 0 },
-    uColorSurface: { value: palette.surface },
-    uColorDepth200: { value: palette.depth200 },
-    uColorDepth1000: { value: palette.depth1000 },
+    uColorSurface: { value: colors.surface },
+    uColorDepth200: { value: colors.depth200 },
+    uColorDepth1000: { value: colors.depth1000 },
+    uColorDepth4000: { value: colors.depth4000 },
+    uColorDepth6000: { value: colors.depth6000 },
+    uColorInk: { value: colors.ink },
+    uColorHighlight: { value: colors.highlight },
     uDetailNoise: { value: textures.detailNoise },
   }
 
   const volumetricUniforms: VolumetricUniforms = {
     ...sharedUniforms,
     uSceneDepth: { value: scene.depthTexture },
-    uCausticsTile: { value: textures.causticsTile },
     uSurfaceHeight: { value: SURFACE_HEIGHT },
     uMaxDistance: { value: MAX_VOLUMETRIC_DISTANCE },
     uStepCount: { value: initialSettings.volumetricSteps },
     uIntensity: { value: VOLUMETRIC_INTENSITY },
-    uShaftStrength: { value: optics.shaftStrength },
   }
 
   const compositeUniforms: CompositeUniforms = {
@@ -254,15 +238,8 @@ function createResources(
     uSceneColor: { value: scene.target.texture },
     uSceneDepth: { value: scene.depthTexture },
     uVolumetric: { value: volumetricTarget.texture },
-    uWaterTopColor: { value: optics.waterTopColor },
-    uWaterHorizonColor: { value: optics.waterHorizonColor },
-    uWaterDeepColor: { value: optics.waterDeepColor },
     uExposure: { value: EXPOSURE },
     uBackgroundIntensity: { value: BACKGROUND_INTENSITY },
-    uSunStrength: { value: optics.sunStrength },
-    uShaftStrength: { value: optics.shaftStrength },
-    uExtinctionScale: { value: optics.extinctionScale },
-    uTurbidityStrength: { value: optics.turbidityStrength },
     uVolumetricTexel: {
       value: new Vector2(1 / volumetricTarget.width, 1 / volumetricTarget.height),
     },
@@ -311,9 +288,7 @@ function createResources(
     sharedUniforms,
     volumetricUniforms,
     compositeUniforms,
-    palette,
-    optics,
-    clearColorZero: new Color(0, 0, 0),
+    clearColor: colors.ink,
   }
 }
 
@@ -397,8 +372,6 @@ export function RenderPipeline({
 }: RenderPipelineProps) {
   const gl = useThree((state) => state.gl)
   const resourcesRef = useRef<PipelineResources | null>(null)
-  const initialTierRef = useRef(qualityTier)
-  const smoothedProgressRef = useRef(useExplorationStore.getState().progress)
   const timeRef = useRef(0)
   const drawingSize = useMemo(() => new Vector2(1, 1), [])
 
@@ -409,7 +382,6 @@ export function RenderPipeline({
       textures,
       Math.max(1, Math.floor(size.x)),
       Math.max(1, Math.floor(size.y)),
-      initialTierRef.current,
     )
     resourcesRef.current = resources
 
@@ -420,7 +392,6 @@ export function RenderPipeline({
   }, [gl, textures])
 
   useEffect(() => {
-    initialTierRef.current = qualityTier
     const resources = resourcesRef.current
 
     if (!resources) {
@@ -440,7 +411,7 @@ export function RenderPipeline({
     const camera = state.camera as PerspectiveCamera
 
     if (!reducedMotion) {
-      timeRef.current += Math.min(delta, MAX_SCENE_FRAME_DELTA)
+      timeRef.current += Math.min(delta, MAX_FRAME_DELTA)
     }
 
     gl.getDrawingBufferSize(drawingSize)
@@ -450,17 +421,6 @@ export function RenderPipeline({
     if (width !== resources.width || height !== resources.height) {
       resizeResources(resources, width, height)
     }
-
-    const smoothedProgress = dampSceneProgress(
-      smoothedProgressRef.current,
-      useExplorationStore.getState().progress,
-      delta,
-      reducedMotion,
-    )
-    smoothedProgressRef.current = smoothedProgress
-    const depthMeters = scrollToDepth(smoothedProgress)
-
-    updateDepthOpticsState(resources.optics, depthMeters, resources.palette)
 
     camera.updateMatrixWorld()
     const shared = resources.sharedUniforms
@@ -472,27 +432,14 @@ export function RenderPipeline({
     shared.uFar.value = camera.far
     shared.uTime.value = timeRef.current
 
-    resources.volumetricUniforms.uShaftStrength.value = resources.optics.shaftStrength
-    resources.compositeUniforms.uSunStrength.value = resources.optics.sunStrength
-    resources.compositeUniforms.uShaftStrength.value = resources.optics.shaftStrength
-    resources.compositeUniforms.uExtinctionScale.value =
-      resources.optics.extinctionScale
-    resources.compositeUniforms.uTurbidityStrength.value =
-      resources.optics.turbidityStrength
-
-    // Clear offscreen scene target to transparent black so open-water snow
-    // composites without adding ink radiance onto the background gradient.
-    gl.setClearColor(resources.clearColorZero, 0)
+    gl.setClearColor(resources.clearColor, 1)
     gl.setRenderTarget(resources.sceneTarget)
     gl.render(state.scene, camera)
 
-    if (resources.optics.shaftStrength > 0.001) {
-      resources.passMesh.material = resources.volumetricMaterial
-      gl.setRenderTarget(resources.volumetricTarget)
-      gl.render(resources.passScene, resources.passCamera)
-    }
+    resources.passMesh.material = resources.volumetricMaterial
+    gl.setRenderTarget(resources.volumetricTarget)
+    gl.render(resources.passScene, resources.passCamera)
 
-    gl.setClearColor(resources.palette.depth10935, 1)
     resources.passMesh.material = resources.compositeMaterial
     gl.setRenderTarget(null)
     gl.render(resources.passScene, resources.passCamera)
