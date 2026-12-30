@@ -67,6 +67,9 @@ const visit = (progress) =>
     scrollTo(0, share * (document.documentElement.scrollHeight - innerHeight))
   }, progress)
 
+await page.waitForTimeout(3_000)
+const start = await page.evaluate(() => window.held)
+
 const mine = animals.filter((_, i) => i % parts === part - 1)
 const memory = []
 for (const { id, name, points, progress } of mine) {
@@ -100,10 +103,18 @@ for (const { id, name, points, progress } of mine) {
   memory.push(await page.evaluate(() => window.held))
 }
 
-// Back at the top, nothing of the visited animals may stay behind.
-await page.evaluate(() => scrollTo(0, 0))
-await page.waitForTimeout(1_500)
+// Dive to the bottom twice, faster than things can load, and come back to the top.
+// Nothing of what was passed may stay behind.
+await page.evaluate(async () => {
+  for (let step = 0; step <= 120; step += 1) {
+    scrollTo(0, (document.documentElement.scrollHeight * (step % 60)) / 60)
+    await new Promise((resolve) => setTimeout(resolve, 70))
+  }
+  scrollTo(0, 0)
+})
+await page.waitForTimeout(3_000)
 const end = await page.evaluate(() => window.held)
+if (end > start + 30) problems.push(`memory: ${start} objects before, ${end} after`)
 console.log(
   `Part ${share}: ${mine.length} animals. Graphics objects: highest ${Math.max(...memory)}, back at the surface ${end}.`,
 )

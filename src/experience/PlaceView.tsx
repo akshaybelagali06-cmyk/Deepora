@@ -43,6 +43,8 @@ function createBuilt(): Built {
     },
     dispose: () => {
       if (built.hunter) world.uHunter.value.w = 0
+      // Drawn once more after this, it would take its memory back.
+      built.root.removeFromParent()
       built.root.traverse((object) => {
         if (!('isMesh' in object)) return
         const mesh = object as Mesh<BufferGeometry, ShaderMaterial | ShaderMaterial[]>
@@ -133,6 +135,7 @@ export function PlaceView({
     const place = PLACES[id]
     if (!place) return
     let gone = false
+    let shown = false
     const next = createBuilt()
     const feet = new Vector3(x, y, z)
     const jobs = [
@@ -156,18 +159,20 @@ export function PlaceView({
         next.root,
         next.living.map(({ map }) => map),
       )
-      if (gone) next.dispose()
-      else setBuilt(next)
+      if (gone) {
+        next.dispose()
+        return
+      }
+      shown = true
+      setBuilt(next)
     }
     settle().catch((error: unknown) => {
       console.error(`The place at ${id} did not load.`, error)
     })
     return () => {
       gone = true
-      setBuilt((current) => {
-        if (current === next) next.dispose()
-        return null
-      })
+      setBuilt(null)
+      if (shown) next.dispose()
     }
   }, [id, x, y, z, size, gl, camera])
 

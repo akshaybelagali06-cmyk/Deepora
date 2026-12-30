@@ -7,6 +7,8 @@ const TURN = 0.0075
 const STEP = 0.22
 /** Scrolling this far, in world units, means the visitor wants to move on. */
 const LEAVE_AFTER = 0.7
+/** A scroll that began before the click may still be rolling out. */
+const ROLL_OUT_MS = 500
 
 const limit = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max)
@@ -23,8 +25,10 @@ export function OrbitArea({ name }: { name: string }) {
     stage.orbitYaw = 0
     stage.orbitPitch = 0.06
     stage.orbitZoom = 1
-    const from = useExploration.getState().progress
+    const opened = performance.now()
+    let from = useExploration.getState().progress
     const unsubscribe = useExploration.subscribe(({ progress, leave, focusId }) => {
+      if (performance.now() - opened < ROLL_OUT_MS) from = progress
       if (focusId && Math.abs(progress - from) * LAYOUT.length > LEAVE_AFTER) leave()
     })
     const keys = (event: KeyboardEvent) => {

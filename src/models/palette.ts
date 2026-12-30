@@ -84,7 +84,7 @@ export const INK = {
   gland: [0.3, 0.12, 0.05],
   giantSquid: [0.34, 0.1, 0.07],
   taningia: [0.2, 0.035, 0.03],
-  ringSkin: [0.46, 0.34, 0.17],
+  ringSkin: [0.62, 0.36, 0.1],
   ringBlue: [0.02, 0.16, 0.75],
   pearl: [0.36, 0.17, 0.19],
   casper: [0.62, 0.58, 0.57],

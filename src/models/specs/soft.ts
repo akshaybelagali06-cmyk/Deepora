@@ -164,6 +164,7 @@ export const SOFT_MODELS: Readonly<Record<string, ModelSpec>> = {
     },
   },
   'blue-ringed-octopus': {
+    length: 1.6,
     tall: 0.32,
     skin: [6, 0.003, 0, 0.4],
     motion: {
@@ -175,7 +176,7 @@ export const SOFT_MODELS: Readonly<Record<string, ModelSpec>> = {
     habit: 'crawl',
     notice: 'flash',
     special: [FLASH, { act: 'rise', from: 1, to: 6, amount: 0.2 }],
-    glow: { color: [0.05, 0.4, 1.4], waves: 1.5, width: 0.7, speed: 1.6, base: 0.15 },
+    glow: { color: [0.05, 0.4, 1.4], waves: 1.5, width: 0.7, speed: 1.6, base: 0.35 },
     points: {
       rings: [-0.05, 0.15, 0.04],
       arms: [-0.13, -0.035, 0.24],

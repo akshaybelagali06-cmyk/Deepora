@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import manifest from '../../assets/manifest.json'
 import { depthToScroll, scrollToDepth } from '../lib/depth'
 import { LAYOUT, STOPS } from '../lib/descent'
 import { SHAPES, buildShape } from '../models/shapes'
@@ -125,5 +126,24 @@ describe('shapes made in code', () => {
     expect(array.length).toBeGreaterThan(100)
     expect(array.every(Number.isFinite)).toBe(true)
     expect(geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true)
+  })
+})
+
+describe('licences', () => {
+  it('has an entry with a source and a licence for every published file', () => {
+    for (const { path, source, license } of manifest.assets) {
+      expect(source, path).not.toBe('')
+      expect(license, path).not.toMatch(/NC|ND|unknown/i)
+    }
+    const covered = manifest.assets.map(({ path }) => path.replace('public', ''))
+    const files = Object.keys(import.meta.glob('/public/**/*', { query: '?url' }))
+    const missing = files.filter((file) => {
+      const url = file.replace('/public', '')
+      return !covered.some((path) =>
+        path.endsWith('/') ? url.startsWith(path) : url === path,
+      )
+    })
+    expect(files.length).toBeGreaterThan(100)
+    expect(missing).toEqual([])
   })
 })

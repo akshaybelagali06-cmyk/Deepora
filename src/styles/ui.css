@@ -242,8 +242,10 @@
   transform: translateX(-50%);
   text-align: center;
   text-shadow:
-    0 0 4px var(--color-ocean-ink),
-    0 0 12px var(--color-ocean-ink);
+    0 0 2px var(--color-ocean-ink),
+    0 0 5px var(--color-ocean-ink),
+    0 0 10px var(--color-ocean-ink),
+    0 0 22px var(--color-ocean-ink);
 }
 
 .marker__name {

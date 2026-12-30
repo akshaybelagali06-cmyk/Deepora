@@ -586,10 +586,11 @@ export function bathysphere(b: MeshBuilder) {
   b.tube(
     [
       [0, 0.4, 0],
-      [0, 2.6, 0],
-      [0, 5.2, 0],
+      [0, 1.8, 0],
+      [0, 3.4, 0],
     ],
-    (t) => 0.011 + 0.0012 * Math.sin(t * 900),
+    // It thins out towards the ship far above, which nobody can see from here.
+    (t) => (0.006 + 0.0006 * Math.sin(t * 900)) * (1 - t),
     steel,
     240,
     8,
@@ -599,10 +600,10 @@ export function bathysphere(b: MeshBuilder) {
       [-0.12, 0.33, 0],
       [-0.1, 0.6, 0.01],
       [-0.02, 0.95, 0.02],
-      [0.02, 2, 0.02],
-      [-0.02, 5.2, 0.02],
+      [0.02, 1.8, 0.02],
+      [-0.01, 3.4, 0.02],
     ],
-    () => 0.014,
+    (t) => 0.008 * (1 - t),
     { color: tone(0.18), wet: 0.9 },
     80,
     8,

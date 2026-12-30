@@ -1,35 +1,54 @@
 # Progress
 
-## Part 1: what I found (30 December 2026, before any fixes)
+Last update: 30 December 2026. Branch: `finish-deepora` (not yet merged into `main`).
+Start: `npm install`, then `npm run dev`.
 
-**Stack:** Vite 8, React 19, TypeScript 6, React Three Fiber 9, three.js 0.187, GSAP, Zustand, Tailwind 4.
-**Start:** `npm install`, then `npm run dev`.
+This replaces the phases in `docs/DEVELOPMENT_PLAN.md`: all of them are done.
 
-**Done: about 15%.** The water at the surface is finished and looks good. But the site is one still
-view. There is no scrolling, no depth, no zones and no animals, and those are most of the project.
+## Done
 
-| State     | What                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------ |
-| Works     | Water surface, light shafts, drifting particles, quality levels, reduced motion, build, lint, 10 tests |
-| Half done | Design rules and colours for all zones (written down, not used). Types for animals and zones (no data) |
-| Broken    | See the table below                                                                                    |
-| Missing   | Scroll, depth counter, zones, all animals, info cards, search, menu, sound, lamp, seabed, 2D version   |
+- One smooth scroll from 0 to 10,935 m with a live depth, pressure and temperature display
+- 104 animals in 3D: 27 from free models, 77 built in code. 23 live in the Indian Ocean
+- Every animal has its own movement, a special behaviour, 2 or more body points (286 in all) and sources
+- 89 behaviours come from a source; 15 are marked "not yet observed" on the site
+- 8 true stories: whale skeleton, Titanic, Bismarck, Endurance, Samuel B. Roberts, bathysphere, Trieste, deepest scuba dive
+- Reef, kelp, slopes, hot vents with smoke, deep plains and trench walls
+- Lamp, search, zone menu, size comparison, logbook, sound with three real whale recordings
+- Mouse, touch, keyboard, reduced motion, a text version without 3D, recovery after a graphics crash
 
-Checks at the start: build passed, lint passed, 10 of 10 tests passed, format check failed on 39 files.
-In Chrome at 1440x900 and 390x844: no 404s, no page errors, one warning.
+![Before](docs/screenshots/before.jpg)
 
-| #   | Error                                                     | Where                              | Real cause                                                                                       | Fix                                              |
-| --- | --------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| 1   | The page cannot scroll (page height = window height)      | `src/app/App.tsx:3`                | No scroll container was ever built                                                               | Tall page and one scroll-to-depth function       |
-| 2   | Blank page when WebGL is off                              | `src/experience/OceanCanvas.tsx:8` | The `fallback` text sits inside the canvas, but the renderer throws first and nothing catches it | Check for WebGL first and show a 2D version      |
-| 3   | Dead canvas after the graphics card resets                | `src/experience/OceanCanvas.tsx:8` | Nothing listens for `webglcontextlost`                                                           | Listen, show a message, recover, or switch to 2D |
-| 4   | Blank scene if one texture fails to load                  | `src/hooks/useSceneTextures.ts:88` | The error is logged but the scene waits for ever                                                 | Pass the failure on to the 2D version            |
-| 5   | Quality can jump up and down for ever on slower computers | `src/lib/quality.ts:66`            | After a drop from high, 10 good seconds bring high back, which drops again                       | Remember the level that failed                   |
-| 6   | Format check fails on 39 files                            | no `.gitattributes`                | Git on Windows changes line endings to CRLF, Prettier wants LF                                   | Add `.gitattributes`                             |
-| 7   | Two three.js versions installed (0.187 and 0.170)         | `package.json`                     | `stats-gl`, used by drei, brings its own copy. It was not loaded in the browser                  | Force one version                                |
-| 8   | 1 moderate security notice                                | `package-lock.json`                | Old `minimatch` in a developer tool                                                              | `npm audit fix`                                  |
-| 9   | Warning: `THREE.Clock` is deprecated                      | inside React Three Fiber           | React Three Fiber still uses the old clock                                                       | Not our code. Harmless                           |
+![After](docs/screenshots/after.jpg)
 
-I also checked these and found no problem: import paths, upper and lower case names, number of
-renderers (one), animation loops (one), resize handling, and clean-up of textures and render targets.
-There are no 3D model files yet, so no Draco decoder is needed.
+## Checked on 30 December 2026
+
+Laptop with Intel Arc graphics, Chrome, finished build.
+
+| Check                                                         | Result                         |
+| ------------------------------------------------------------- | ------------------------------ |
+| Types, lint, format, build, 209 tests                         | Pass                           |
+| Open and close all 104 animals, 1440x900                      | No problems, no console errors |
+| The same at 390x844                                           | No problems                    |
+| Graphics memory after 26 animals and two very fast dives      | Back to the start value        |
+| Frames per second while scrolling, five zones                 | 60, slowest single frame 24 ms |
+| The same at phone size on this laptop                         | 60, slowest single frame 34 ms |
+| No WebGL, lost graphics, keyboard, touch, 390 to 1920 px wide | Pass                           |
+
+**Not checked:** a real phone, Safari, Firefox and a real screen reader.
+
+## Weak points
+
+- Six animals use a scan of a close relative: devil firefish, oil sardine, both grenadiers, deep-sea
+  lizardfish and hadal prawn. CREDITS.md says which
+- Simple bodies: elephant seal, xenophyophore, ram's horn squid (its inner shell is drawn on the outside),
+  hatchetfish (eyes)
+- The three deep sea cucumbers look alike
+- Trieste and the Titanic bow are simplified
+- Some source pages give no size; 11 animals say "Not given by our sources"
+- The first script is 20% bigger than before because it holds all animal texts
+
+## Ideas for later
+
+- Test on a real phone
+- Better models that need a login, if their licence allows it (see the list in the final report):
+  Cystisoma and Nanomia by MBARI; kitefin shark, squat lobster and carrier crab by ffish.asia
