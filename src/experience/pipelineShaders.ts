@@ -20,6 +20,7 @@ uniform float uSurfaceHeight;
 uniform float uMaxDistance;
 uniform float uStepCount;
 uniform float uIntensity;
+uniform float uShafts;
 varying vec2 vUv;
 ${COMMON_GLSL}
 
@@ -83,9 +84,9 @@ void main() {
     ).b;
     shafts *= 0.62 + 0.5 * breakup;
 
-    float vertical = exp(-belowSurface * 0.12) *
+    float vertical = uShafts * exp(-min(belowSurface, 9.0) * 0.12) *
       smoothstep(0.0, 1.2, belowSurface + 0.25);
-    vec3 depthTint = exp(-uExtinction * belowSurface * 0.35);
+    vec3 depthTint = exp(-uExtinction * min(belowSurface, 12.0) * 0.35);
     float nearFade = smoothstep(0.6, 2.2, distanceAlongRay);
 
     accumulated += scatterColor * depthTint *
@@ -97,25 +98,48 @@ void main() {
 }
 `
 
+/** Keeps only light brighter than its surroundings, then blurs it one way at a time. */
+export const BLOOM_FRAGMENT_SHADER = `
+uniform sampler2D uSource;
+uniform vec2 uStep;
+uniform float uThreshold;
+varying vec2 vUv;
+
+vec3 take(vec2 offset) {
+  vec3 color = min(texture2D(uSource, vUv + uStep * offset).rgb, vec3(6.0));
+  return max(color - uThreshold, vec3(0.0));
+}
+
+void main() {
+  vec3 sum = take(vec2(0.0)) * 0.2270;
+  sum += (take(vec2(1.3846)) + take(vec2(-1.3846))) * 0.3162;
+  sum += (take(vec2(3.2308)) + take(vec2(-3.2308))) * 0.0703;
+  gl_FragColor = vec4(sum, 1.0);
+}
+`
+
 export const COMPOSITE_FRAGMENT_SHADER = `
 uniform sampler2D uSceneColor;
-uniform sampler2D uSceneDepth;
 uniform sampler2D uVolumetric;
+uniform sampler2D uBloom;
 uniform mat4 uCameraWorld;
+uniform vec3 uCameraPosition;
 uniform vec3 uSunDirection;
-uniform vec3 uExtinction;
 uniform vec3 uColorSurface;
 uniform vec3 uColorDepth200;
 uniform vec3 uColorDepth1000;
 uniform vec3 uColorDepth4000;
 uniform vec3 uColorDepth6000;
 uniform vec3 uColorInk;
-uniform float uNear;
-uniform float uFar;
+uniform vec3 uWaterTint;
+uniform vec3 uLampDirection;
+uniform float uLampPower;
+uniform float uShafts;
 uniform float uTanHalfFov;
 uniform float uAspect;
 uniform float uExposure;
-uniform float uBackgroundIntensity;
+uniform float uBloomStrength;
+uniform float uTime;
 uniform vec2 uVolumetricTexel;
 varying vec2 vUv;
 ${COMMON_GLSL}
@@ -141,26 +165,24 @@ vec3 waterBackground(vec3 direction) {
   vec3 horizonTone = mix(uColorDepth1000, uColorDepth200, 0.34);
   vec3 deepTone = mix(uColorDepth4000, uColorDepth1000, 0.28);
   vec3 abyssTone = mix(uColorDepth6000, uColorInk, 0.42);
+  vec3 aboveTone = mix(uColorDepth200, uColorSurface, 0.35);
 
-  float downward = 1.0 - smoothstep(-0.30, 0.03, y);
-  float deepest = 1.0 - smoothstep(-0.34, -0.05, y);
-  vec3 color = mix(horizonTone, deepTone, downward);
-  color = mix(color, abyssTone, deepest);
+  vec3 color = mix(horizonTone, deepTone, 1.0 - smoothstep(-0.30, 0.03, y));
+  color = mix(color, abyssTone, 1.0 - smoothstep(-0.46, -0.08, y));
+  // Light still comes from above long after the surface is out of sight.
+  color = mix(color, aboveTone, smoothstep(0.02, 0.62, y) * 0.8);
 
   vec3 scatterTint = mix(uColorDepth1000, uColorSurface, 0.4);
   float horizonBand = exp(-abs(y) * 9.0);
   vec2 flatDirection = normalize(vec2(direction.x, direction.z) + vec2(0.0001));
   vec2 flatSun = normalize(vec2(sunDirection.x, sunDirection.z) + vec2(0.0001));
   float azimuth = max(dot(flatDirection, flatSun), 0.0);
-  float sunHalo = pow(sunAmount, 6.0) * 0.25 + pow(sunAmount, 24.0) * 0.2;
-  color += scatterTint *
-    (horizonBand * (0.1 + 0.16 * azimuth) + sunHalo * 0.3);
+  float sunHalo = (pow(sunAmount, 6.0) * 0.25 + pow(sunAmount, 24.0) * 0.2) * uShafts;
+  color += scatterTint * (horizonBand * (0.1 + 0.16 * azimuth) * uShafts + sunHalo * 0.3);
 
   float sideVariation =
     0.95 + 0.1 * smoothstep(-0.6, 0.6, direction.x * 0.7 + direction.z * 0.4);
-  color *= uBackgroundIntensity * sideVariation;
-
-  return max(color, vec3(0.0));
+  return max(color * sideVariation, vec3(0.0)) * uWaterTint;
 }
 
 void main() {
@@ -171,29 +193,29 @@ void main() {
     -1.0
   );
   vec3 rayDirection = normalize(mat3(uCameraWorld) * viewRay);
-  float rayScale = length(viewRay);
 
-  vec3 sceneColor = texture2D(uSceneColor, vUv).rgb;
-  float depth = texture2D(uSceneDepth, vUv).x;
-  vec3 background = waterBackground(rayDirection);
+  // Alpha tells how much of the open water is hidden: solid things far away let the
+  // colour of the water through.
+  vec4 scene = texture2D(uSceneColor, vUv);
+  vec3 color = scene.rgb + waterBackground(rayDirection) * (1.0 - clamp(scene.a, 0.0, 1.0));
 
-  vec3 color;
-  if (depth >= 0.99999) {
-    // Open-water pixels add the pre-attenuated marine snow stored in the scene target.
-    color = background + sceneColor;
-  } else {
-    float linearDepth = linearizeDepth(depth, uNear, uFar);
-    float distanceToSurface = linearDepth * rayScale;
-    vec3 transmittance = exp(-uExtinction * distanceToSurface);
-    color = sceneColor * transmittance + background * (1.0 - transmittance);
-  }
+  // The beam lights the fine dust that is too small to draw.
+  float aim = max(dot(rayDirection, uLampDirection), 0.0);
+  color += vec3(0.30, 0.52, 0.60) * uLampPower *
+    (0.012 * pow(aim, 10.0) + 0.020 * pow(aim, 70.0));
 
   color += sampleVolumetric(vUv);
+  color += texture2D(uBloom, vUv).rgb * uBloomStrength;
   color *= uExposure;
   color = acesToneMap(color);
   color = linearToSrgb(color);
 
-  float dither = (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
-  gl_FragColor = vec4(clamp(color + dither, 0.0, 1.0), 1.0);
+  float corner = dot(ndc * vec2(0.62, 0.72), ndc * vec2(0.62, 0.72));
+  color *= 1.0 - 0.30 * smoothstep(0.25, 1.1, corner);
+
+  float noise = hash12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5;
+  // Fine sensor grain, and enough dither to keep dark gradients smooth.
+  color += noise * (1.3 / 255.0 + 0.010 * (1.0 - smoothstep(0.0, 0.5, color.g)));
+  gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
 `

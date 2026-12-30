@@ -46,8 +46,8 @@ export function daylightAt(depthM: number): number {
 /** Art-directed brightness of open water. Reaches black in the hadal zone. */
 export function waterGlowAt(depthM: number): number {
   const sunlit = Math.exp(-depthM / 420)
-  const deep = 0.16 * (1 - clamp(depthM / 6_500, 0, 1))
-  return clamp(sunlit * 0.84 + deep, 0, 1)
+  const deep = 0.07 * (1 - clamp(depthM / 6_500, 0, 1))
+  return clamp(sunlit * 0.93 + deep, 0, 1)
 }
 
 /** The submarine lamp switches on through the lower twilight zone. */

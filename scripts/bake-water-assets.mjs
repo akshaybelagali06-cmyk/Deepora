@@ -321,6 +321,65 @@ function bakeDetailNoise() {
   writePng('detail-noise.png', size, size, 4, pixels)
 }
 
+// Height fields for animal skin. Red: overlapping scales. Green: wrinkles and folds.
+// Blue: pores and small bumps. The creature shader turns the slopes into normals.
+function bakeSkinDetail() {
+  const size = 512
+  const pixels = Buffer.alloc(size * size * 3)
+  const cells = 24
+  const rows = 32
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size
+      const v = y / size
+
+      // Each scale is a disc whose rear edge lies over the next row.
+      let scale = 0
+      for (let row = 0; row < 3; row += 1) {
+        const rowIndex = Math.floor(v * rows) - row
+        const shift = (((rowIndex % 2) + 2) % 2) * 0.5
+        const cellU = u * cells + shift
+        const dx = cellU - Math.floor(cellU) - 0.5
+        const dy = v * rows - rowIndex - 0.5
+        const distance = Math.hypot(dx * 1.05, dy * 0.62)
+        if (distance < 0.62) {
+          scale = 0.35 + dy * 0.24 + (1 - smoothstep(0.5, 0.62, distance)) * 0.3
+          break
+        }
+      }
+
+      const warp = (tileableFbm(u * 5, v * 5, 5, 3, 11) - 0.5) * 0.9
+      const fold = tileableFbm(wrap(u * 9 + warp, 9), v * 9, 9, 4, 23)
+      const wrinkle = 1 - Math.abs(fold * 2 - 1) * 1.7
+
+      let nearest = 1
+      const poreCells = 40
+      const px = Math.floor(u * poreCells)
+      const py = Math.floor(v * poreCells)
+      for (let oy = -1; oy <= 1; oy += 1) {
+        for (let ox = -1; ox <= 1; ox += 1) {
+          const cx = wrap(px + ox, poreCells)
+          const cy = wrap(py + oy, poreCells)
+          const jx = px + ox + 0.2 + 0.6 * hash2D(cx, cy, 71)
+          const jy = py + oy + 0.2 + 0.6 * hash2D(cx, cy, 97)
+          nearest = Math.min(
+            nearest,
+            Math.hypot(u * poreCells - jx, v * poreCells - jy),
+          )
+        }
+      }
+
+      const index = (y * size + x) * 3
+      pixels[index] = Math.round(clamp(scale, 0, 1) * 255)
+      pixels[index + 1] = Math.round(clamp(wrinkle, 0, 1) * 255)
+      pixels[index + 2] = Math.round(clamp(1 - nearest * 1.25, 0, 1) * 255)
+    }
+  }
+
+  writePng('skin-detail.png', size, size, 3, pixels)
+}
+
 function bakeMarineSnowAtlas() {
   const grid = 4
   const cell = 128
@@ -386,3 +445,4 @@ bakeWaterNormalMap()
 bakeCausticsTile()
 bakeDetailNoise()
 bakeMarineSnowAtlas()
+bakeSkinDetail()

@@ -1,4 +1,5 @@
 import { SNOW_ATLAS_GRID } from '../config/underwaterOptics'
+import { WATER_LIGHT_GLSL } from './creatureShaders'
 
 export const FULLSCREEN_VERTEX_SHADER = `
 varying vec2 vUv;
@@ -99,6 +100,7 @@ void main() {
 export const WATER_SURFACE_FRAGMENT_SHADER = `
 uniform float uTime;
 uniform vec3 uCameraPosition;
+uniform vec3 uExtinction;
 uniform vec3 uSunDirection;
 uniform vec3 uColorSurface;
 uniform vec3 uColorDepth200;
@@ -186,17 +188,15 @@ void main() {
   ).b;
   color *= 0.88 + 0.22 * haze;
 
-  gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
+  vec3 clear = exp(-uExtinction * surfaceDistance);
+  gl_FragColor = vec4(max(color, vec3(0.0)) * clear, dot(clear, vec3(0.3333)));
 }
 `
 
 export const MARINE_SNOW_VERTEX_SHADER = `
-uniform float uTime;
 uniform vec3 uCameraPosition;
 uniform vec3 uBoxSize;
-uniform vec3 uExtinction;
-uniform vec3 uLightColor;
-uniform float uSurfaceHeight;
+uniform vec4 uWakes[4];
 uniform float uSnowOpacity;
 uniform sampler2D uDetailNoise;
 attribute vec3 aOffset;
@@ -204,15 +204,18 @@ attribute vec4 aSeed;
 varying vec2 vAtlasUv;
 varying vec3 vTint;
 varying float vAlpha;
+${WATER_LIGHT_GLSL}
 
 const float ATLAS_GRID = ${SNOW_ATLAS_GRID.toFixed(1)};
 const float TAU = 6.28318530718;
 
 void main() {
-  float speed = 0.045 + aSeed.w * 0.075;
+  // Big flakes are rare and sink faster than fine dust.
+  float heavy = pow(aSeed.z, 4.0);
+  float speed = 0.03 + 0.05 * aSeed.w + 0.10 * heavy;
   float swayPhase = aSeed.y * TAU;
   vec3 drift;
-  drift.x = sin(uTime * (0.07 + aSeed.x * 0.05) + swayPhase) * 0.38;
+  drift.x = sin(uTime * (0.07 + aSeed.x * 0.05) + swayPhase) * 0.38 + uTime * 0.018;
   drift.y = -uTime * speed;
   drift.z = cos(uTime * (0.06 + aSeed.z * 0.05) + swayPhase * 1.37) * 0.3;
 
@@ -222,41 +225,43 @@ void main() {
   ) - uBoxSize * 0.5;
   vec3 worldCenter = uCameraPosition + relative;
 
+  // Anything swimming past stirs the flakes around it.
+  for (int index = 0; index < 4; index += 1) {
+    vec3 away = worldCenter - uWakes[index].xyz;
+    float near = uWakes[index].w * exp(-dot(away, away) * 1.6);
+    worldCenter += near * (normalize(away + 0.001) * 0.42 +
+      vec3(0.0, 0.25 * sin(uTime * 3.0 + swayPhase), 0.0));
+  }
+
   vec2 noiseUv = vec2(
     worldCenter.x + worldCenter.z * 0.37,
     worldCenter.y * 0.9 + worldCenter.z * 0.53
   ) * 0.055 + vec2(uTime * 0.0025, -uTime * 0.0018);
-  float patchNoise = texture2D(uDetailNoise, noiseUv).r;
-  float patchDensity = 0.3 + 0.7 * smoothstep(0.35, 0.68, patchNoise);
-
-  // Rare large flakes read as soft bokeh; cap their size and fade close
-  // particles so they do not swell into blurred blobs at the frame edge.
-  float size = mix(0.016, 0.068, pow(aSeed.z, 3.8));
-  float angle = aSeed.y * TAU;
-  vec2 rotated = vec2(
-    position.x * cos(angle) - position.y * sin(angle),
-    position.x * sin(angle) + position.y * cos(angle)
-  );
+  float patchDensity = 0.3 + 0.7 * smoothstep(0.35, 0.68, texture2D(uDetailNoise, noiseUv).r);
 
   vec4 viewPosition = viewMatrix * vec4(worldCenter, 1.0);
-  viewPosition.xy += rotated * size;
+  float range = length(viewPosition.xyz);
+
+  // Depth blur: flakes out of focus grow and fade by the same amount.
+  float focus = 5.6;
+  float blur = clamp(abs(range - focus) / focus - 0.25, 0.0, 1.0);
+  float size = mix(0.010, 0.052, heavy);
+  float spread = size + blur * (range < focus ? 0.050 : 0.012);
+  float angle = aSeed.y * TAU + uTime * (aSeed.x - 0.5) * 0.5;
+  viewPosition.xy += mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) *
+    position.xy * spread;
   gl_Position = projectionMatrix * viewPosition;
 
   float frame = mod(floor(aSeed.x * ATLAS_GRID * ATLAS_GRID), ATLAS_GRID * ATLAS_GRID);
   vec2 cell = vec2(mod(frame, ATLAS_GRID), floor(frame / ATLAS_GRID));
-  vec2 localUv = clamp(position.xy + 0.5, 0.02, 0.98);
-  vAtlasUv = (cell + localUv) / ATLAS_GRID;
+  vAtlasUv = (cell + clamp(position.xy + 0.5, 0.02, 0.98)) / ATLAS_GRID;
 
-  float distanceToCamera = length(viewPosition.xyz);
-  float belowSurface = max(uSurfaceHeight - worldCenter.y, 0.0);
-  float lightFalloff = exp(-belowSurface * 0.06);
-  vec3 transmittance = exp(-uExtinction * distanceToCamera);
-  float brightness = mix(0.45, 1.0, aSeed.w);
-  vTint = uLightColor * brightness * lightFalloff * transmittance * patchDensity;
+  vec3 light = uDay * 0.55 + lampLight(worldCenter) * 1.25;
+  vTint = light * exp(-uExtinction * range) * mix(0.4, 1.0, aSeed.w) * patchDensity;
 
-  float nearFade = smoothstep(0.8, 2.1, distanceToCamera);
-  float farFade = 1.0 - smoothstep(10.0, 18.0, distanceToCamera);
-  vAlpha = nearFade * farFade * uSnowOpacity;
+  float dim = (size * size) / (spread * spread);
+  vAlpha = smoothstep(0.35, 1.1, range) * (1.0 - smoothstep(10.0, 18.0, range)) *
+    max(dim, 0.05) * uSnowOpacity;
 }
 `
 
@@ -269,7 +274,7 @@ varying float vAlpha;
 void main() {
   vec4 sprite = texture2D(uSnowAtlas, vAtlasUv);
   float alpha = sprite.a * vAlpha;
-  if (alpha < 0.006) {
+  if (alpha < 0.002) {
     discard;
   }
   gl_FragColor = vec4(vTint * sprite.r, alpha);
