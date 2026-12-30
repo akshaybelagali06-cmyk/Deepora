@@ -1,26 +1,37 @@
 # Deepora
 
-Deepora is a source-grounded, scroll-driven exploration from the sunlit surface
-to a project depth cap of 10,935 metres. The 1a scaffold is an intentionally
-blank, luminous full-screen canvas.
+Scroll from the surface of the ocean to its deepest point, 10,935 metres down, and meet 104 animals at the
+depth where they really live. Point the lamp, open an animal, turn it, touch its body to see what each part
+does, and read facts that link to their source.
 
-## Development
+## Start
 
-Use Node.js 22.12+, 24.x, or 26+ with npm.
+Use Node.js 22.12+, 24.x or 26+.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Project commands:
+Then open the address it prints, normally http://localhost:5173.
 
-- `npm run typecheck` checks the TypeScript project references with `tsc -b`.
-- `npm run build` typechecks and creates a production build.
-- `npm run lint` checks source and config files with ESLint.
-- `npm run format:check` checks formatting without rewriting files.
-- `npm run test` runs Vitest; pure depth tests arrive in Phase 1c.
+## Commands
 
-Read [the architecture](docs/ARCHITECTURE.md), [creature data rules](docs/CREATURE_DATA.md),
-and [the development roadmap](docs/DEVELOPMENT_PLAN.md) before changing the
-project structure or adding scientific content.
+| Command                | What it does                                       |
+| ---------------------- | -------------------------------------------------- |
+| `npm run dev`          | Runs the site on this computer while you change it |
+| `npm run build`        | Checks types and makes the finished site in `dist` |
+| `npm test`             | Tests facts, sources, licences, bodies and layout  |
+| `npm run lint`         | Checks the code                                    |
+| `npm run format:check` | Checks the code style                              |
+
+`scripts/check-animals.mjs` opens and closes every animal in a real browser. Its first lines say how to
+run it.
+
+## Read more
+
+- [CREDITS.md](CREDITS.md): who made the free models, textures and recordings
+- [PROGRESS.md](PROGRESS.md): what is done and what is weak
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code works
+- [docs/CREATURE_DATA.md](docs/CREATURE_DATA.md): rules for facts, how to add an animal, all sources
+- [design.md](design.md): how it should look

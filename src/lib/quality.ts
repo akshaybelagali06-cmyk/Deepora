@@ -5,6 +5,8 @@ export interface QualityState {
   tier: QualityTier
   elapsedMs: number
   frames: number
+  /** Set once high proves too slow, so recovery cannot flip between tiers for ever. */
+  highFailed: boolean
 }
 
 export const INITIAL_QUALITY_TIER: QualityTier = 'medium'
@@ -18,7 +20,7 @@ const RECOVERY_WINDOW_MS = Math.max(
 export function createQualityState(
   tier: QualityTier = INITIAL_QUALITY_TIER,
 ): QualityState {
-  return { tier, elapsedMs: 0, frames: 0 }
+  return { tier, elapsedMs: 0, frames: 0, highFailed: false }
 }
 
 export function resetQualityWindow(state: QualityState): void {
@@ -63,12 +65,16 @@ export function sampleQuality(
   ) {
     if (nextTier === 'low') {
       nextTier = 'medium'
-    } else if (nextTier === 'medium') {
+    } else if (nextTier === 'medium' && !state.highFailed) {
       nextTier = 'high'
     }
   }
 
   if (nextTier !== previousTier) {
+    if (previousTier === 'high') {
+      state.highFailed = true
+    }
+
     state.tier = nextTier
     resetQualityWindow(state)
     return nextTier

@@ -59,7 +59,402 @@
       "creationMethod": "Deterministic soft multi-lobe particle shapes with grain breakup packed into a 4x4 sprite atlas",
       "resolution": "512x512 atlas (4x4 cells of 128x128)",
       "intendedUse": "Irregular marine snow particle silhouettes"
+    },
+    {
+      "id": "skin-detail",
+      "path": "public/textures/skin-detail.png",
+      "source": "Project-authored offline procedural bake in scripts/bake-water-assets.mjs",
+      "license": "Project-authored",
+      "intendedUse": "Fine skin relief on every animal"
+    },
+    {
+      "id": "rock-color",
+      "path": "public/textures/rock-color.webp",
+      "source": "https://ambientcg.com/a/Rock030",
+      "author": "ambientCG",
+      "license": "CC0 1.0",
+      "changes": "Colour, resized and converted to WebP"
+    },
+    {
+      "id": "rock-nr",
+      "path": "public/textures/rock-nr.webp",
+      "source": "https://ambientcg.com/a/Rock030",
+      "author": "ambientCG",
+      "license": "CC0 1.0",
+      "changes": "Normal and roughness packed in one picture, resized and converted to WebP"
+    },
+    {
+      "id": "mud-color",
+      "path": "public/textures/mud-color.webp",
+      "source": "https://ambientcg.com/a/Ground054",
+      "author": "ambientCG",
+      "license": "CC0 1.0",
+      "changes": "Colour, resized and converted to WebP"
+    },
+    {
+      "id": "mud-nr",
+      "path": "public/textures/mud-nr.webp",
+      "source": "https://ambientcg.com/a/Ground054",
+      "author": "ambientCG",
+      "license": "CC0 1.0",
+      "changes": "Normal and roughness packed in one picture, resized and converted to WebP"
+    },
+    {
+      "id": "abyssal-grenadier-model",
+      "path": "public/models/abyssal-grenadier.glb",
+      "title": "CC0 ヘリダラ 🐟 Amami Grenadier, C. marginatus",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-amami-grenadier-c-marginatus-608ceff39222456fbbcd9f0237e67ac7",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of a close relative, Coryphaenoides marginatus"
+    },
+    {
+      "id": "bigfin-squid-model",
+      "path": "public/models/bigfin-squid.glb",
+      "title": "Magnapinna Squid",
+      "author": "dotflare",
+      "source": "https://sketchfab.com/3d-models/magnapinna-squid-be2b90cc7e2f436bb7a689a45aa256c1",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "blue-dragon-model",
+      "path": "public/models/blue-dragon.glb",
+      "title": "Day16_Sea-creature (glaucus atlanticus)",
+      "author": "TheLastAirblender",
+      "source": "https://sketchfab.com/3d-models/day16-sea-creature-glaucus-atlanticus-aba1bbd7dbb64bd681b745386a468283",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "blue-whale-model",
+      "path": "public/models/blue-whale.glb",
+      "title": "3December 2021 - Blue Whale",
+      "author": "Jack Kelly",
+      "source": "https://sketchfab.com/3d-models/3december-2021-blue-whale-842338c55e6345aa9dd3e8cf9a782100",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "chambered-nautilus-model",
+      "path": "public/models/chambered-nautilus.glb",
+      "title": "Nautilus 3D Model",
+      "author": "Skache",
+      "source": "https://sketchfab.com/3d-models/nautilus-3d-model-3588500d9a9e410497f8cd97d9863ccb",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "clownfish-model",
+      "path": "public/models/clownfish.glb",
+      "title": "Clownfish",
+      "author": "zixisun02",
+      "source": "https://sketchfab.com/3d-models/clownfish-47ba2679d91a4f14b3fc0bf8e3805af5",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "deep-corals-model",
+      "path": "public/models/deep-corals.glb",
+      "title": "Deep-sea corals",
+      "author": "MBARI",
+      "source": "https://sketchfab.com/3d-models/deep-sea-corals-344a3591be974ba8a089f3c443ffdf8a",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "deepsea-lizardfish-model",
+      "path": "public/models/deepsea-lizardfish.glb",
+      "title": "CC0 トカゲエソ 🐟 Slender Lizardfish, S. elongata",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-slender-lizardfish-s-elongata-5f7359bf7ba44d45b6d65d4c989d32e7",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of a shallow-water relative, Saurida elongata"
+    },
+    {
+      "id": "devil-firefish-model",
+      "path": "public/models/devil-firefish.glb",
+      "title": "CC0 ミノカサゴ 🐟 Luna Lionfish, Pterois lunulata",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-luna-lionfish-pterois-lunulata-701f33ba0db84058900232bf7ee91fec",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of a close relative, Pterois lunulata"
+    },
+    {
+      "id": "diver-model",
+      "path": "public/models/diver.glb",
+      "title": "Diver",
+      "author": "nolanfa",
+      "source": "https://sketchfab.com/3d-models/diver-9ee9b8b722ed457da424869cd8d08b1a",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "dugong-model",
+      "path": "public/models/dugong.glb",
+      "title": "Dugong (Sea Cow)",
+      "author": "Ian Christopher",
+      "source": "https://sketchfab.com/3d-models/dugong-sea-cow-17bdf341fcc047888935f67a05dd2fea",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "elephant-seal-model",
+      "path": "public/models/elephant-seal.glb",
+      "title": "Elephant Seal Model",
+      "author": "jessiekb",
+      "source": "https://sketchfab.com/3d-models/elephant-seal-model-214f1b2442974b92b95b5faf9de04c25",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A simple seal model"
+    },
+    {
+      "id": "emperor-penguin-model",
+      "path": "public/models/emperor-penguin.glb",
+      "title": "Пингвин императорский | Emperor penguin",
+      "author": "darwinmuseum.ru",
+      "source": "https://sketchfab.com/3d-models/emperor-penguin-c698d3e3f4564103a7bbf1ce4b9fdf3e",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "fangtooth-model",
+      "path": "public/models/fangtooth.glb",
+      "title": "Fish - Deep Sea",
+      "author": "Átila Becker",
+      "source": "https://sketchfab.com/3d-models/fish-deep-sea-d0fe35b13c51478f8cc492c9fdccd76b",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "giant-isopod-model",
+      "path": "public/models/giant-isopod.glb",
+      "title": "Giant Isopod",
+      "author": "RISD Nature Lab",
+      "source": "https://sketchfab.com/3d-models/giant-isopod-46469c568b3743ec8fb4bb711949d49a",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "goblin-shark-model",
+      "path": "public/models/goblin-shark.glb",
+      "title": "Goblin Shark.zip",
+      "author": "CanYuTsai",
+      "source": "https://sketchfab.com/3d-models/goblin-sharkzip-778fd6dec71442a2abd468477ecc3a17",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "great-white-model",
+      "path": "public/models/great-white.glb",
+      "title": "White Pointer",
+      "author": "VFX Stevenz",
+      "source": "https://sketchfab.com/3d-models/white-pointer-8e429052939a4677861d0d550a0e27cd",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "green-turtle-model",
+      "path": "public/models/green-turtle.glb",
+      "title": "Sea Turtle",
+      "author": "chung_the_artist",
+      "source": "https://sketchfab.com/3d-models/sea-turtle-c12909c5b64943d6a11a9f2e3dded93e",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "gulper-eel-model",
+      "path": "public/models/gulper-eel.glb",
+      "title": "Gulper Eel (Eurypharynx pelecanoides)",
+      "author": "SpaceGolby",
+      "source": "https://sketchfab.com/3d-models/gulper-eel-eurypharynx-pelecanoides-fbae0106acab48f4869141df9d8c37da",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "hadal-prawn-model",
+      "path": "public/models/hadal-prawn.glb",
+      "title": "CC0 ホッコクアカエビ 🦐 Alaskan Pink Shrimp, P. eous",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-alaskan-pink-shrimp-p-eous-7bf09478c7f94b419f1b90261c538e65",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of another deep shrimp, Pandalus eous"
+    },
+    {
+      "id": "humpback-anglerfish-model",
+      "path": "public/models/humpback-anglerfish.glb",
+      "title": "Anglerfish",
+      "author": "Abby_Holzworth1",
+      "source": "https://sketchfab.com/3d-models/anglerfish-5e2f4b2d2e1a4613a008b6caaf40d50c",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "krill-model",
+      "path": "public/models/krill.glb",
+      "title": "Game asset - Planktomania - Krill",
+      "author": "Yannoch",
+      "source": "https://sketchfab.com/3d-models/game-asset-planktomania-krill-f8a4d1ba05bc46ccaf32ed6cd7e40ce9",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "oil-sardine-model",
+      "path": "public/models/oil-sardine.glb",
+      "title": "CC0 マイワシ 🐟 Sardine, Sardinops melanostictus",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-sardine-sardinops-melanostictus-c62e1491ce5144358bacb09b9b539177",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of a close relative, Sardinops melanostictus"
+    },
+    {
+      "id": "orca-model",
+      "path": "public/models/orca.glb",
+      "title": "Killer Whale",
+      "author": "Trouvaille",
+      "source": "https://sketchfab.com/3d-models/killer-whale-63b680d7e58f463a9868ed7bf163094a",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "pharaoh-cuttlefish-model",
+      "path": "public/models/pharaoh-cuttlefish.glb",
+      "title": "Cuttlefish (Smoothie-3D upload)",
+      "author": "MagicMaker",
+      "source": "https://sketchfab.com/3d-models/cuttlefish-smoothie-3d-upload-780e70c4ad9b485d8b6d8a1cf9afbfb8",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "reef-coral-model",
+      "path": "public/models/reef-coral.glb",
+      "title": "Pocillopora meandrina",
+      "author": "thehydrous",
+      "source": "https://sketchfab.com/3d-models/pocillopora-meandrina-3bacf518167b46d78fef48ef9e0b7019",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "reef-manta-model",
+      "path": "public/models/reef-manta.glb",
+      "title": "Manta Ray FIN",
+      "author": "maragkoudaki",
+      "source": "https://sketchfab.com/3d-models/manta-ray-fin-22e42f68e1cb4f26b49bf7252fdfeb8b",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "seamount-sponge-model",
+      "path": "public/models/seamount-sponge.glb",
+      "title": "Sponge at Davidson Seamount",
+      "author": "MBARI",
+      "source": "https://sketchfab.com/3d-models/sponge-at-davidson-seamount-8fa2dc27baeb479b8bc1047747544ab2",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "swordfish-model",
+      "path": "public/models/swordfish.glb",
+      "title": "Broadbill Swordfish",
+      "author": "c0smic",
+      "source": "https://sketchfab.com/3d-models/broadbill-swordfish-c2197e9d018c40f7b6d1866c804570e1",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "tube-sponge-model",
+      "path": "public/models/tube-sponge.glb",
+      "title": "Yellow Tube Sea Sponge",
+      "author": "RISD Nature Lab",
+      "source": "https://sketchfab.com/3d-models/yellow-tube-sea-sponge-820da7fd539549a0a6274048116eeeb3",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "whale-fall-model",
+      "path": "public/models/whale-fall.glb",
+      "title": "Whale Fall at the Davidson Octopus Gardens",
+      "author": "MBARI",
+      "source": "https://sketchfab.com/3d-models/whale-fall-at-the-davidson-octopus-gardens-1f3e23b319734019a3d5f251ea43975a",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A real whale skeleton scanned on Davidson Seamount; another whale fall than the one in the text"
+    },
+    {
+      "id": "whale-shark-model",
+      "path": "public/models/whale-shark.glb",
+      "title": "Whale Shark | Game Ready",
+      "author": "Michael Janes-Villiard",
+      "source": "https://sketchfab.com/3d-models/whale-shark-game-ready-9cdd9a151ff04a3b9228f66a2e00b1f4",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "yaquina-grenadier-model",
+      "path": "public/models/yaquina-grenadier.glb",
+      "title": "CC0 トウジン 🐟 Japanese Grenadier, C. japonicus",
+      "author": "ffish.asia / floraZia.com",
+      "source": "https://sketchfab.com/3d-models/cc0-japanese-grenadier-c-japonicus-79180aa694b54651bfa459625ab83c22",
+      "license": "CC0 1.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed",
+      "note": "A scan of a relative, the Japanese grenadier"
+    },
+    {
+      "id": "yellowfin-tuna-model",
+      "path": "public/models/yellowfin-tuna.glb",
+      "title": "Tuna Fish",
+      "author": "GoldenZtuff",
+      "source": "https://sketchfab.com/3d-models/tuna-fish-c5fad940863f47f784d792ca95e16b42",
+      "license": "CC BY 4.0",
+      "changes": "Turned, simplified, textures baked into one picture and compressed"
+    },
+    {
+      "id": "sound-blue-whale",
+      "path": "public/sounds/blue-whale.wav",
+      "title": "Blue whale call, played ten times faster",
+      "author": "NOAA",
+      "source": "https://commons.wikimedia.org/wiki/File:Blue_Whale_NE_Pacific.ogg",
+      "license": "Public domain (US government work)",
+      "changes": "Converted to WAV"
+    },
+    {
+      "id": "sound-sperm-whale",
+      "path": "public/sounds/sperm-whale.mp3",
+      "title": "Sperm whale clicks",
+      "author": "NOAA Fisheries, Northeast Passive Acoustics Group",
+      "source": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+      "license": "Public domain (US government work)",
+      "changes": "None"
+    },
+    {
+      "id": "sound-cuviers-beaked-whale",
+      "path": "public/sounds/cuviers-beaked-whale.mp3",
+      "title": "Cuvier's beaked whale clicks, slowed down",
+      "author": "NOAA Fisheries, Northeast Passive Acoustics Group",
+      "source": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+      "license": "Public domain (US government work)",
+      "changes": "Shortened"
+    },
+    {
+      "id": "sound-humpback-song",
+      "path": "public/sounds/humpback-song.mp3",
+      "title": "Humpback whale song",
+      "author": "NOAA Fisheries, Northeast Passive Acoustics Group",
+      "source": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+      "license": "Public domain (US government work)",
+      "changes": "None"
+    },
+    {
+      "id": "thumbs",
+      "path": "public/thumbs/",
+      "source": "Pictures of the 3D animals, rendered from this project by src/studio",
+      "license": "Same as the model shown; project-authored for animals built in code"
     }
   ],
-  "externalModelAssets": []
+  "externalModelAssets": 34
 }

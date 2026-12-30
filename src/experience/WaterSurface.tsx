@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { DoubleSide, Vector2, Vector3 } from 'three'
-import type { ShaderMaterial } from 'three'
+import type { Mesh, ShaderMaterial } from 'three'
 import {
   SURFACE_CENTER_X,
   SURFACE_CENTER_Z,
@@ -14,23 +14,25 @@ import {
 } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { createTokenColor } from '../lib/designTokens'
+import { world } from './world'
 import {
   WATER_SURFACE_FRAGMENT_SHADER,
   WATER_SURFACE_VERTEX_SHADER,
 } from './underwaterShaders'
 
 interface WaterSurfaceProps {
-  reducedMotion: boolean
   textures: SceneTextures
 }
 
-const MAX_FRAME_DELTA = 0.1
+const HIDDEN_BELOW = 70
 
-export function WaterSurface({ reducedMotion, textures }: WaterSurfaceProps) {
+export function WaterSurface({ textures }: WaterSurfaceProps) {
+  const meshRef = useRef<Mesh>(null)
   const materialRef = useRef<ShaderMaterial>(null)
   const uniforms = useMemo(
     () => ({
-      uTime: { value: 0 },
+      uTime: world.uTime,
+      uExtinction: world.uExtinction,
       uCameraPosition: { value: new Vector3() },
       uSunDirection: { value: new Vector3(...SUN_DIRECTION).normalize() },
       uSurfaceCenter: { value: new Vector2(SURFACE_CENTER_X, SURFACE_CENTER_Z) },
@@ -49,26 +51,23 @@ export function WaterSurface({ reducedMotion, textures }: WaterSurfaceProps) {
     [textures],
   )
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const material = materialRef.current
+    const mesh = meshRef.current
 
-    if (!material) {
+    if (!material || !mesh) {
       return
     }
 
+    // Too deep to see it: skip the draw call.
+    mesh.visible = state.camera.position.y > -HIDDEN_BELOW
     const cameraUniform = material.uniforms.uCameraPosition as { value: Vector3 }
     cameraUniform.value.copy(state.camera.position)
-
-    if (reducedMotion) {
-      return
-    }
-
-    const timeUniform = material.uniforms.uTime as { value: number }
-    timeUniform.value += Math.min(delta, MAX_FRAME_DELTA)
   })
 
   return (
     <mesh
+      ref={meshRef}
       position={[SURFACE_CENTER_X, SURFACE_HEIGHT, SURFACE_CENTER_Z]}
       rotation={[-Math.PI / 2, 0, 0]}
       frustumCulled={false}

@@ -3,15 +3,15 @@ version: alpha
 name: Noomo Agency
 description: Minimal, editorial, and airy with a futuristic serif-free typographic voice and subtle monochrome contrast.
 colors:
-  primary: "#181520"
-  secondary: "#5D6374"
-  tertiary: "#221E2B"
-  neutral: "#C2CCE2"
-  surface: "#C9D2E7"
-  on-surface: "#181520"
-  background: "#C9D2E7"
-  text: "#181520"
-  error: "#A23A3A"
+  primary: '#181520'
+  secondary: '#5D6374'
+  tertiary: '#221E2B'
+  neutral: '#C2CCE2'
+  surface: '#C9D2E7'
+  on-surface: '#181520'
+  background: '#C9D2E7'
+  text: '#181520'
+  error: '#A23A3A'
 typography:
   headline-display:
     fontFamily: NeueMachina
@@ -94,57 +94,59 @@ spacing:
   xl: 66px
 components:
   button-primary:
-    backgroundColor: "transparent"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.full}"
+    backgroundColor: 'transparent'
+    textColor: '{colors.primary}'
+    typography: '{typography.label-lg}'
+    rounded: '{rounded.full}'
     padding: 4px 8px
     height: 29px
   button-primary-hover:
-    backgroundColor: "rgba(24,21,32,0.06)"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.full}"
+    backgroundColor: 'rgba(24,21,32,0.06)'
+    textColor: '{colors.primary}'
+    typography: '{typography.label-lg}'
+    rounded: '{rounded.full}'
     padding: 4px 8px
     height: 29px
   button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.full}"
+    backgroundColor: 'transparent'
+    textColor: '{colors.primary}'
+    typography: '{typography.label-lg}'
+    rounded: '{rounded.full}'
     padding: 4px 8px
     height: 29px
   button-link:
-    backgroundColor: "transparent"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-lg}"
-    rounded: "{rounded.none}"
+    backgroundColor: 'transparent'
+    textColor: '{colors.primary}'
+    typography: '{typography.label-lg}'
+    rounded: '{rounded.none}'
     padding: 0px
   card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.md}"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.on-surface}'
+    rounded: '{rounded.md}'
     padding: 16px
   input:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.on-surface}'
+    typography: '{typography.body-md}'
+    rounded: '{rounded.md}'
     padding: 12px
   chip:
-    backgroundColor: "rgba(24,21,32,0.08)"
-    textColor: "{colors.primary}"
-    typography: "{typography.label-sm}"
-    rounded: "{rounded.full}"
+    backgroundColor: 'rgba(24,21,32,0.08)'
+    textColor: '{colors.primary}'
+    typography: '{typography.label-sm}'
+    rounded: '{rounded.full}'
     padding: 4px 10px
 ---
 
 # Noomo Agency
 
 ## Overview
+
 Noomo Agency feels like an editorial technology studio: minimal, high-contrast, and quietly futuristic. The palette is cool and restrained, while the oversized typography creates a strong, confident presence without feeling busy. Overall the interface should feel spacious, precise, and slightly experimental, suited to an audience of enterprise and innovation-focused clients.
 
 ## Colors
+
 - **Primary (#181520):** A near-black ink used for headlines, body text, borders, and key UI affordances. It provides the strongest contrast against the pale blue background.
 - **Secondary (#5D6374):** A muted lead-gray for secondary information, supporting copy, and less prominent interface elements.
 - **Tertiary (#221E2B):** A deeper plum-black tone that can be used for subtle variation in dark accents and emphasis.
@@ -156,26 +158,31 @@ Noomo Agency feels like an editorial technology studio: minimal, high-contrast, 
 - **Error (#A23A3A):** A reserved alert color; it should be used sparingly so it does not disrupt the calm palette.
 
 ## Typography
+
 The system uses three distinct type voices: NeueMachina for display and section headings, NeueRoman for body copy, and Source Sans Pro for utility labels and button text. The headline family is monoline, geometric, and highly legible at large sizes, giving the brand its distinct futuristic editorial character. Body text is calmer and more traditional, helping long-form content stay readable and grounded.
 
 Headlines should be set in `headline-display`, `headline-xl`, `headline-lg`, or `headline-md` depending on hierarchy. These styles are intentionally large with tight, clean spacing and no dramatic letter-spacing. Body styles use modest tracking and generous line height for comfort. Labels and controls should prefer `label-md` and `label-sm`, with restrained uppercase-style spacing when a compact, functional tone is needed.
 
 ## Layout
+
 The composition is intentionally expansive, with large negative space and oversized type spanning wide horizontal bands. Use a fluid, wide container instead of a narrow centered column, and let hero text break across multiple lines to create the poster-like effect seen in the source.
 
 Spacing follows a loose but disciplined rhythm: `xs` for micro gaps, `sm` for small separations, and `md` to `xl` for section breathing room. Cards and content blocks should use comfortable interior padding, typically 16px or more, but never feel dense or cramped. Alignment should remain clean and mostly left-anchored, with occasional right-side supporting copy to balance the composition.
 
 ## Elevation & Depth
+
 The visual language is mostly flat, relying on contrast, scale, and layering rather than shadow. Depth appears through subtle overlaps, tonal shifts between the background and surfaces, and occasional soft translucent light effects.
 
 Borders are minimal and light when needed, as in cards and controls, but they should not become decorative. If a component needs emphasis, prefer type size, spacing, or a tonal overlay rather than heavy drop shadows.
 
 ## Shapes
+
 The shape language is soft and controlled. Interactive elements use rounded pills or modest radii, while cards use gentle 8px corners for a clean, contemporary feel. Overall the system feels smooth rather than sharp, but not overly bubbly.
 
 Use `rounded.full` for pill buttons and chips, `rounded.md` for cards and inputs, and `rounded.none` only for purely typographic link treatments. Avoid exaggerated corner treatments that would conflict with the restrained editorial mood.
 
 ## Components
+
 Buttons are understated and text-first. Primary and secondary buttons should remain transparent with a thin outline or subtle hover fill, using `button-primary` and `button-secondary`. They should be compact, with around 4px vertical padding and 8px horizontal padding, and should read more like refined controls than bold call-to-action blocks. Link-style actions should use `button-link` with no border and underlined text.
 
 Cards should use the `card` token: light surface background, 1px neutral border, `rounded.md`, and modest padding. Keep card content sparse and well spaced; the card itself should feel like a quiet container rather than a prominent elevated panel.
@@ -185,6 +192,7 @@ Inputs should follow the same calm geometry as cards, with `rounded.md`, moderat
 Chips and tags may use the `chip` treatment with pill rounding and a soft translucent fill. They should be subtle, compact, and supportive rather than highly saturated. Avoid heavy iconography or dense nested controls unless absolutely necessary.
 
 ## Do's and Don'ts
+
 - Do keep layouts wide, airy, and editorial with generous negative space.
 - Do use NeueMachina for large headlines and NeueRoman for body text to preserve the brand split.
 - Do keep UI controls compact and restrained, with transparent or lightly tinted fills.
@@ -222,23 +230,23 @@ Core principles:
 
 All colour values live in `src/styles/tokens.css`. No hex values, rgb values, or ad hoc colour literals are permitted in components or scene code. The scene reads the tokens rather than duplicating them.
 
-| Token | Value | Role |
-|---|---|---|
-| `--color-ocean-ink` | `#02070B` | Deepest ink; fallback background |
-| `--color-depth-surface` | `#68E8D8` | 0 m surface water; luminous base |
-| `--color-depth-200m` | `#2AA29A` | 200 m depth stop |
-| `--color-depth-1000m` | `#185761` | 1,000 m depth stop |
-| `--color-depth-4000m` | `#0C3742` | 4,000 m depth stop |
-| `--color-depth-6000m` | `#082530` | 6,000 m depth stop |
-| `--color-depth-10935m` | `#02070B` | 10,935 m cap |
-| `--color-accent` | `#68E8D8` | Single cyan/turquoise accent; focus ring, active state |
-| `--color-text-primary` | `#EFF8F5` | Primary text on dark surfaces |
-| `--color-text-muted` | `#ADBFBE` | Secondary text, metadata |
-| `--color-hairline` | `rgb(206 238 232 / 22%)` | Thin borders and dividers |
-| `--color-glass-panel` | `rgb(2 11 15 / 78%)` | Glass fill for depth HUD and creature panel only |
-| `--color-emission-amber` | `#F2BA70` | Creature bioluminescence only |
-| `--color-emission-magenta` | `#DB759B` | Creature bioluminescence only |
-| `--color-emission-green` | `#A7D884` | Creature bioluminescence only |
+| Token                      | Value                    | Role                                                   |
+| -------------------------- | ------------------------ | ------------------------------------------------------ |
+| `--color-ocean-ink`        | `#02070B`                | Deepest ink; fallback background                       |
+| `--color-depth-surface`    | `#68E8D8`                | 0 m surface water; luminous base                       |
+| `--color-depth-200m`       | `#2AA29A`                | 200 m depth stop                                       |
+| `--color-depth-1000m`      | `#185761`                | 1,000 m depth stop                                     |
+| `--color-depth-4000m`      | `#0C3742`                | 4,000 m depth stop                                     |
+| `--color-depth-6000m`      | `#082530`                | 6,000 m depth stop                                     |
+| `--color-depth-10935m`     | `#02070B`                | 10,935 m cap                                           |
+| `--color-accent`           | `#68E8D8`                | Single cyan/turquoise accent; focus ring, active state |
+| `--color-text-primary`     | `#EFF8F5`                | Primary text on dark surfaces                          |
+| `--color-text-muted`       | `#ADBFBE`                | Secondary text, metadata                               |
+| `--color-hairline`         | `rgb(206 238 232 / 22%)` | Thin borders and dividers                              |
+| `--color-glass-panel`      | `rgb(2 11 15 / 78%)`     | Glass fill for depth HUD and creature panel only       |
+| `--color-emission-amber`   | `#F2BA70`                | Creature bioluminescence only                          |
+| `--color-emission-magenta` | `#DB759B`                | Creature bioluminescence only                          |
+| `--color-emission-green`   | `#A7D884`                | Creature bioluminescence only                          |
 
 Zone tokens map to the same depth stops: epipelagic `#68E8D8`, mesopelagic `#185761`, bathypelagic `#0C3742`, abyssopelagic `#082530`, hadalpelagic `#02070B`.
 
@@ -358,17 +366,17 @@ The DEEPORA animation system is defined in full in the next section. Its non-neg
 
 ## 11. Conflict resolution and unresolved items
 
-| Area | Noomo reference | DEEPORA decision | Status |
-|---|---|---|---|
-| Palette | Light periwinkle/ink palette | Ocean depth tokens; luminous surface to abyss black | Resolved: DEEPORA tokens only |
-| Typography | NeueMachina / NeueRoman / Source Sans Pro | Instrument Serif / IBM Plex Sans / IBM Plex Mono | Resolved: existing DEEPORA fonts preserved |
-| Type scale | Fixed 120/73/44/26 px headings | Fluid `clamp()` display/heading tokens | Resolved: DEEPORA tokens |
-| Geometry | Pill buttons, 8 px cards, soft shapes | 2 px panels and controls, near-square corners | Resolved: DEEPORA geometry |
-| Surfaces | Light cards with modest rounding | Dark scene; glass only on HUD and creature panel | Resolved: DEEPORA constraints |
-| Spacing | 6/18/30/44/66 px rhythm | 4 px-based `--space-*` tokens | Resolved: DEEPORA tokens |
-| Labels | Uppercase-style tracked utility labels | Sentence-case labels; no tracked all-caps eyebrows | Resolved: AGENTS.md wins over SPEC.md wording |
-| Motion | Subtle translucent light effects | Physically motivated underwater light only; no UI glows | Resolved: DEEPORA motion rules |
-| Depth/labels | None | No fish below 8,336 m; sourced facts only | Resolved: SPEC.md/AGENTS.md domain rules |
+| Area         | Noomo reference                           | DEEPORA decision                                        | Status                                        |
+| ------------ | ----------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| Palette      | Light periwinkle/ink palette              | Ocean depth tokens; luminous surface to abyss black     | Resolved: DEEPORA tokens only                 |
+| Typography   | NeueMachina / NeueRoman / Source Sans Pro | Instrument Serif / IBM Plex Sans / IBM Plex Mono        | Resolved: existing DEEPORA fonts preserved    |
+| Type scale   | Fixed 120/73/44/26 px headings            | Fluid `clamp()` display/heading tokens                  | Resolved: DEEPORA tokens                      |
+| Geometry     | Pill buttons, 8 px cards, soft shapes     | 2 px panels and controls, near-square corners           | Resolved: DEEPORA geometry                    |
+| Surfaces     | Light cards with modest rounding          | Dark scene; glass only on HUD and creature panel        | Resolved: DEEPORA constraints                 |
+| Spacing      | 6/18/30/44/66 px rhythm                   | 4 px-based `--space-*` tokens                           | Resolved: DEEPORA tokens                      |
+| Labels       | Uppercase-style tracked utility labels    | Sentence-case labels; no tracked all-caps eyebrows      | Resolved: AGENTS.md wins over SPEC.md wording |
+| Motion       | Subtle translucent light effects          | Physically motivated underwater light only; no UI glows | Resolved: DEEPORA motion rules                |
+| Depth/labels | None                                      | No fish below 8,336 m; sourced facts only               | Resolved: SPEC.md/AGENTS.md domain rules      |
 
 Unresolved conflicts: none. Any future change to typography, colour tokens, radius tokens, or the glass-panel restriction requires explicit approval before implementation. Exact breakpoint values and panel width caps are not tokenised yet and should be decided within the UI phase that introduces panels, using this document as the constraint.
 

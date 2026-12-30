@@ -1,26 +1,31 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { AdditiveBlending, DoubleSide, Vector3 } from 'three'
+import {
+  AddEquation,
+  CustomBlending,
+  DoubleSide,
+  OneFactor,
+  SrcAlphaFactor,
+  Vector3,
+  ZeroFactor,
+} from 'three'
 import type { ShaderMaterial } from 'three'
 import { QUALITY_SETTINGS } from '../config/quality'
-import { EXTINCTION_RGB, SURFACE_HEIGHT } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
-import { createTokenColor } from '../lib/designTokens'
 import {
   MARINE_SNOW_FRAGMENT_SHADER,
   MARINE_SNOW_VERTEX_SHADER,
 } from './underwaterShaders'
+import { world } from './world'
 
 interface MarineSnowProps {
-  reducedMotion: boolean
   particleCount: number
   textures: SceneTextures
 }
 
 const MAX_PARTICLE_COUNT = QUALITY_SETTINGS.high.particleCount
 const BOX_SIZE: [number, number, number] = [26, 20, 26]
-const MAX_FRAME_DELTA = 0.1
-const SNOW_OPACITY = 0.8
+const SNOW_OPACITY = 1.6
 const CLUSTER_COUNT = 16
 const CLUSTER_FRACTION = 0.32
 
@@ -90,45 +95,26 @@ function createSnowBuffers(count: number) {
   return { offsets, seeds }
 }
 
-export function MarineSnow({
-  reducedMotion,
-  particleCount,
-  textures,
-}: MarineSnowProps) {
+export function MarineSnow({ particleCount, textures }: MarineSnowProps) {
   const materialRef = useRef<ShaderMaterial>(null)
   const clampedCount = Math.min(particleCount, MAX_PARTICLE_COUNT)
   const buffers = useMemo(() => createSnowBuffers(MAX_PARTICLE_COUNT), [])
   const uniforms = useMemo(
     () => ({
-      uTime: { value: 0 },
+      ...world,
       uCameraPosition: { value: new Vector3() },
       uBoxSize: { value: new Vector3(...BOX_SIZE) },
-      uExtinction: { value: new Vector3(...EXTINCTION_RGB) },
-      uLightColor: { value: createTokenColor('--color-text-primary') },
-      uSurfaceHeight: { value: SURFACE_HEIGHT },
       uSnowOpacity: { value: SNOW_OPACITY },
-      uDetailNoise: { value: textures.detailNoise },
       uSnowAtlas: { value: textures.snowAtlas },
     }),
     [textures],
   )
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const material = materialRef.current
-
-    if (!material) {
-      return
-    }
-
+    if (!material) return
     const cameraUniform = material.uniforms.uCameraPosition as { value: Vector3 }
     cameraUniform.value.copy(state.camera.position)
-
-    if (reducedMotion) {
-      return
-    }
-
-    const timeUniform = material.uniforms.uTime as { value: number }
-    timeUniform.value += Math.min(delta, MAX_FRAME_DELTA)
   })
 
   return (
@@ -148,7 +134,12 @@ export function MarineSnow({
         fragmentShader={MARINE_SNOW_FRAGMENT_SHADER}
         transparent
         depthWrite={false}
-        blending={AdditiveBlending}
+        blending={CustomBlending}
+        blendEquation={AddEquation}
+        blendSrc={SrcAlphaFactor}
+        blendDst={OneFactor}
+        blendSrcAlpha={ZeroFactor}
+        blendDstAlpha={OneFactor}
         side={DoubleSide}
         fog={false}
         toneMapped={false}
