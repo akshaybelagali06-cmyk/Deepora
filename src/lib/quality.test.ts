@@ -94,6 +94,14 @@ describe('quality hysteresis', () => {
     )
   })
 
+  it('does not return to high after high was too slow', () => {
+    const state = createQualityState('high')
+    feedFrames(state, 40, QUALITY_THRESHOLDS.downgradeWindowMs + 1_000)
+
+    expect(feedFrames(state, 60, QUALITY_THRESHOLDS.recoveryWindowMs * 3)).toBeNull()
+    expect(state.tier).toBe('medium')
+  })
+
   it('ignores non-finite, non-positive and oversized frame deltas', () => {
     const state = createQualityState()
 

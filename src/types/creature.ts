@@ -1,16 +1,26 @@
-export interface CreatureSource {
-  title: string
-  organization: string
-  url: string
-}
+/** How depthM is known: a species record, one sighting, or the range it usually lives in. */
+export type DepthType = 'record' | 'observed' | 'typical range'
 
 export interface Creature {
   id: string
-  commonName: string
+  name: string
   scientificName: string
-  depthMin: number | null
-  depthMax: number | null
-  sizeMeters: number | null
-  sources: readonly CreatureSource[]
-  verified: boolean
+  /** Where the animal is placed in the descent. */
+  depthM: number
+  depthType: DepthType
+  depthMinM: number | null
+  depthMaxM: number | null
+  /** Largest size given by a source; null when no opened source states one. */
+  sizeM: number | null
+  /** What sizeM measures, when it is not the whole length. */
+  sizeOf?: string
+  /** Given by a source as living in, or recorded from, the Indian Ocean. */
+  indianOcean?: true
+  fact: string
+  sourceName: string
+  sourceUrl: string
+  /** Second source, when the size or the fact is not on the first page. */
+  extraSourceUrl?: string
+  model: string
+  modelLicence: string
 }
