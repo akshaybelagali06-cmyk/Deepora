@@ -41,6 +41,8 @@ export function OceanCanvas({ onLost }: { onLost: () => void }) {
         }}
         dpr={[1, QUALITY_SETTINGS.medium.devicePixelRatioMax]}
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+        // The last pass turns colours into screen colours itself.
+        linear
         shadows={false}
       >
         <OceanScene />

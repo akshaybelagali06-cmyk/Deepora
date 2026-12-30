@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { Vector3 } from 'three'
 import type { BufferGeometry, Texture } from 'three'
@@ -11,6 +11,7 @@ import { bringToLife } from './living'
 import type { Living } from './living'
 import { loadModel } from './models'
 import { PlaceView } from './PlaceView'
+import { prepare } from './prepare'
 import { presences } from './stops'
 import type { Presence } from './stops'
 import { stage } from './world'
@@ -95,8 +96,17 @@ function meetable(
   }
 }
 
+function disposeOf({ living: { mesh, map } }: Met) {
+  mesh.geometry.dispose()
+  for (const material of [mesh.material].flat()) material.dispose()
+  if ('isInstancedMesh' in mesh) mesh.dispose()
+  map?.dispose()
+}
+
 function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolean }) {
   const [met, setMet] = useState<Met | null>(null)
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera)
 
   useEffect(() => {
     const stop = findStop(id)
@@ -106,36 +116,31 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
     let gone = false
     let made: Met | null = null
 
-    loadModel(creature.model, spec)
-      .then(({ geometry, map }) => {
-        if (gone) {
-          geometry.dispose()
-          map?.dispose()
-          return
-        }
-        const acts = Object.fromEntries(
-          creature.points.map(({ key, act }) => [key, act]),
-        )
-        made = meetable(id, spec, length, geometry, map, acts)
-        presences.set(id, made.presence)
-        setMet(made)
-      })
-      .catch((error: unknown) => {
-        // One missing animal must not stop the descent, but it must be reported.
-        console.error(`${creature.name} did not load.`, error)
-      })
+    async function arrive() {
+      const { geometry, map } = await loadModel(creature.model, spec)
+      const acts = Object.fromEntries(creature.points.map(({ key, act }) => [key, act]))
+      const next = meetable(id, spec, length, geometry, map, acts)
+      await prepare(gl, camera, next.living.body, [map])
+      if (gone) {
+        disposeOf(next)
+        return
+      }
+      made = next
+      presences.set(id, next.presence)
+      setMet(next)
+    }
+    arrive().catch((error: unknown) => {
+      // One missing animal must not stop the descent, but it must be reported.
+      console.error(`${creature.name} did not load.`, error)
+    })
 
     return () => {
       gone = true
       if (!made) return
       presences.delete(id)
-      const { mesh, map } = made.living
-      mesh.geometry.dispose()
-      for (const material of [mesh.material].flat()) material.dispose()
-      if ('isInstancedMesh' in mesh) mesh.dispose()
-      map?.dispose()
+      disposeOf(made)
     }
-  }, [id])
+  }, [id, gl, camera])
 
   useFrame((_, delta) => {
     if (!met) return
@@ -149,7 +154,9 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
     // Frame the resting place, not every wobble, or the camera would sway along.
     presence.position.copy(living.actor.position)
     for (const [local, target, posed] of locals) {
-      target.lerpVectors(local, posed, living.pose()).applyMatrix4(living.body.matrixWorld)
+      target
+        .lerpVectors(local, posed, living.pose())
+        .applyMatrix4(living.body.matrixWorld)
     }
     living.fadeTo(quiet ? 0 : 1, reducedMotion ? 1 : 1 - Math.exp(-4 * dt))
   }, -1)

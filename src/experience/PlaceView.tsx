@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import { Group, Mesh, Vector3 } from 'three'
 import type { BufferGeometry, ShaderMaterial } from 'three'
@@ -12,6 +12,7 @@ import { bringToLife } from './living'
 import type { Living } from './living'
 import { loadModel } from './models'
 import { createPlume } from './plume'
+import { prepare } from './prepare'
 import { world } from './world'
 
 const MAX_FRAME_DELTA = 0.1
@@ -125,6 +126,8 @@ export function PlaceView({
   reducedMotion: boolean
 }) {
   const [built, setBuilt] = useState<Built | null>(null)
+  const gl = useThree((state) => state.gl)
+  const camera = useThree((state) => state.camera)
 
   useEffect(() => {
     const place = PLACES[id]
@@ -141,14 +144,23 @@ export function PlaceView({
       next.root.add(plume)
       next.still.push(plume)
     }
-    void Promise.allSettled(jobs).then((results) => {
-      for (const result of results) {
+    async function settle() {
+      for (const result of await Promise.allSettled(jobs)) {
         if (result.status === 'rejected') {
           console.error(`Part of the place at ${id} did not load.`, result.reason)
         }
       }
+      await prepare(
+        gl,
+        camera,
+        next.root,
+        next.living.map(({ map }) => map),
+      )
       if (gone) next.dispose()
       else setBuilt(next)
+    }
+    settle().catch((error: unknown) => {
+      console.error(`The place at ${id} did not load.`, error)
     })
     return () => {
       gone = true
@@ -157,7 +169,7 @@ export function PlaceView({
         return null
       })
     }
-  }, [id, x, y, z, size])
+  }, [id, x, y, z, size, gl, camera])
 
   useFrame((_, delta) => {
     if (!built) return

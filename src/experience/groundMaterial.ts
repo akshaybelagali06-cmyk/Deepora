@@ -139,7 +139,7 @@ export function createGroundMaterial(
       uFeetSize: { value: 0.001 },
       uFade: { value: 0 },
       // Film crews bring extra lamps to a wreck.
-      uLampShare: { value: object ? 3.8 : 1.7 },
+      uLampShare: { value: object ? 3.8 : 1.35 },
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,

@@ -31,7 +31,13 @@ function Details({ creature }: { creature: Creature }) {
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     presences.get(creature.id)?.perform()
-    return () => document.getElementById(`meet-${creature.id}`)?.focus()
+    return () => {
+      const button = document.getElementById(`meet-${creature.id}`)
+      if (!button) return
+      // It is hidden until the next frame, and a hidden button cannot take focus.
+      button.hidden = false
+      button.focus({ preventScroll: true })
+    }
   }, [creature.id])
 
   return (

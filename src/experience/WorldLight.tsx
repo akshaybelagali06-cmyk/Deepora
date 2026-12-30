@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { Color, MathUtils, Vector3 } from 'three'
 import type { SceneTextures } from '../hooks/useSceneTextures'
@@ -27,6 +27,7 @@ export function WorldLight({
   textures: SceneTextures
   reducedMotion: boolean
 }) {
+  const gl = useThree((state) => state.gl)
   const colors = useMemo(
     () => ({
       surface: createTokenColor('--color-depth-surface'),
@@ -47,7 +48,9 @@ export function WorldLight({
     world.uRockRelief.value = textures.rockRelief
     world.uMudColor.value = textures.mudColor
     world.uMudRelief.value = textures.mudRelief
-  }, [textures])
+    // Sent to the graphics card now, not at the first rock, where it would stutter.
+    for (const texture of Object.values(textures)) gl.initTexture(texture)
+  }, [textures, gl])
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, MAX_FRAME_DELTA)
