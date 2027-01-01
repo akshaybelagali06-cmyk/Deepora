@@ -29,10 +29,15 @@ Frame values never pass through React state. `stage` and `world` (`src/experienc
 
 - **Facts:** `src/data/creatures.ts`. **Bodies and movement:** `src/models/specs`. The two meet only through
   `creature.model` and the body point keys.
-- **Bodies:** 27 are free models in `public/models` (`src/experience/models.ts` loads them). 77 are built by
+- **Bodies:** 27 are model files in `public/models` (`src/experience/models.ts` loads them). 77 are built by
   `src/models/build` in a web worker, so scrolling does not wait for them.
 - **One skin shader** (`creatureShaders.ts`) lights and bends all animals. Its uniforms cover swimming waves,
-  flapping, pulsing, second poses, single moving parts and body light.
+  flapping, pulsing, second poses, single moving parts and body light. The dugong adds a `DUGONG_SKIN` branch
+  that samples its own normal and roughness maps, lights wet skin with wrapped diffuse and two specular lobes,
+  and adds a little water haze in the shader. Other animals compile the unchanged path.
+- **Dugong effects:** `dugongEffects.tsx` hangs instanced suspended motes and soft haze billboards off the
+  dugong's body group only. They follow its fade, reuse `world` uniforms (so reduced motion freezes them), and
+  dispose on unmount.
 - **Behaviour:** `actor.ts` runs idle, curious, alert, special, escape and return. A `special` list in the
   spec is a timeline of acts. `play` runs the act of one body point.
 - **Schools** are instanced; the shader opens them around the lamp and away from `world.uHunter`.
@@ -44,7 +49,8 @@ Frame values never pass through React state. `stage` and `world` (`src/experienc
 Only stops within 1.15 screen heights exist. `prepare.ts` hands new skins and pictures to the graphics card
 and waits until they are ready before showing them; without it, scrolling stopped for up to 250 ms. The
 canvas is `linear` because the last pass makes screen colours itself, and so that skins prepared outside a
-frame match those used inside it. Leaving disposes geometry, materials, instances and textures.
+frame match those used inside it. Leaving disposes geometry, materials, instances and textures, including the
+dugong's normal and roughness maps.
 
 ## Picture
 
@@ -81,13 +87,15 @@ With reduced motion, water, particles and camera stand still and all moves are i
 | File                    | Size     | Compressed        |
 | ----------------------- | -------- | ----------------- |
 | First script            | 328 kB   | 100 kB            |
-| 3D scene (loaded after) | 1,248 kB | 356 kB            |
+| 3D scene (loaded after) | 1,256 kB | 358 kB            |
 | Shape worker            | 205 kB   |                   |
 | Styles                  | 24 kB    | 6 kB              |
-| Models, all             | 7.4 MB   | loaded one by one |
+| Models, all             | 8.7 MB   | loaded one by one |
 
 The first script grew by 20% because it holds the texts of all 104 animals, which the version without 3D
-needs too. Vite warns about the 3D scene file: three.js alone is above its limit.
+needs too. Vite warns about the 3D scene file: three.js alone is above its limit. The dugong's PBR skin and
+local effects add about 8 kB (under 1%) to the 3D scene; `public/models/dugong.glb` grew from 167 kB to
+1.68 MB (85,224 vertices, 156,424 triangles, three 2048 px JPEG maps).
 
 `@react-three/drei` is installed but not used.
 

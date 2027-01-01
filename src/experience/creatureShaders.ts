@@ -213,6 +213,10 @@ uniform float uGlow;
 #ifdef HAS_MAP
 uniform sampler2D uMap;
 #endif
+#ifdef DUGONG_SKIN
+uniform sampler2D uNormalMap;
+uniform sampler2D uRoughnessMap;
+#endif
 uniform float uFade;
 
 varying vec3 vColor;
@@ -252,6 +256,23 @@ vec3 bump(vec3 n, vec2 change) {
   return normalize(n - gradient * min(1.0, 1.2 / max(steep, 1e-6)));
 }
 
+#ifdef DUGONG_SKIN
+// Tangent frame from the pixel derivatives of position and UV, so the scanned
+// skin needs no extra tangent attribute and follows the swimming bend.
+mat3 cotangentFrame(vec3 n, vec3 p, vec2 uv) {
+  vec3 dx = dFdx(p);
+  vec3 dy = dFdy(p);
+  vec2 du = dFdx(uv);
+  vec2 dv = dFdy(uv);
+  vec3 dyPerp = cross(dy, n);
+  vec3 dxPerp = cross(n, dx);
+  vec3 t = dyPerp * du.x + dxPerp * dv.x;
+  vec3 b = dyPerp * du.y + dxPerp * dv.y;
+  float inv = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+  return mat3(t * inv, b * inv, n);
+}
+#endif
+
 void main() {
   float kind = floor(vKind.x + 0.5);
   float glow = vLook.x;
@@ -270,6 +291,12 @@ void main() {
 #ifdef HAS_MAP
   // Scanned and painted skins carry their own colour; relief follows its brightness.
   vec3 painted = texture2D(uMap, vUv).rgb;
+#ifdef DUGONG_SKIN
+  // Grade the scan toward a warm grey back and cooler shaded flanks.
+  albedo = pow(albedo * painted * vec3(0.92, 0.78, 0.66), vec3(1.12));
+  float underside = 1.0 - smoothstep(-0.16, 0.06, vLocal.y);
+  albedo *= mix(vec3(1.0), vec3(0.42, 0.5, 0.56), underside * 0.9);
+#else
   albedo *= painted;
   if (kind < 3.5) {
     const vec3 GREY = vec3(0.3, 0.5, 0.2);
@@ -280,6 +307,13 @@ void main() {
     ));
     roughness = clamp(roughness + (grain - 0.4) * 0.3, 0.15, 1.0);
   }
+#endif
+#endif
+#ifdef DUGONG_SKIN
+  vec3 tangentNormal = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
+  tangentNormal.xy *= 1.8;
+  n = normalize(cotangentFrame(n, vWorld, vUv) * normalize(tangentNormal));
+  roughness = clamp(texture2D(uRoughnessMap, vUv).g * 0.58, 0.08, 1.0);
 #endif
   float f0 = 0.035;
 
@@ -345,6 +379,26 @@ void main() {
     alpha = clamp(alpha + (1.0 - alpha) * shell * 0.62, 0.0, 1.0) *
       (0.82 + 0.3 * texture2D(uDetailNoise, vLocal.xy * 1.7 + vLocal.z).r);
   } else {
+#ifdef DUGONG_SKIN
+    // Dugong: wrapped soft skin diffuse, water fill light and a wet coat response.
+    vec3 upVector = vec3(0.0, 1.0, 0.0);
+    float nl = max(dot(n, toLamp), 0.0);
+    float wrap = 0.3;
+    float diffuse = max((nl + wrap) / (1.0 + wrap), 0.0);
+    float through = thin * pow(max(dot(-v, toLamp), 0.0), 3.0);
+    vec3 bleed = mix(vec3(1.0), vec3(1.2, 0.86, 0.72), 0.32 * (1.0 - nl));
+    // A warm balance keeps the scan's grey-brown skin from turning pure teal.
+    vec3 warmDay = day * vec3(1.14, 0.95, 0.78);
+    color = albedo * (lamp * (diffuse + through * 0.7) * bleed + warmDay);
+    vec3 fill = mix(uWaterSide, uWaterUp, max(n.y, 0.0));
+    color += albedo * fill * (0.08 + 0.12 * max(n.y, 0.0));
+    float fresnel = f0 + (1.0 - f0) * pow(1.0 - facing, 5.0);
+    color += lamp * ggx(n, v, toLamp, roughness, f0) * 2.4;
+    color += lamp * ggx(n, v, toLamp, clamp(roughness * 0.42, 0.08, 0.24), 0.02) * 0.7;
+    color += uDay * ggx(n, v, upVector, max(roughness, 0.22), f0) * 1.1;
+    color += around * fresnel * (1.0 - 0.72 * roughness);
+    color += fill * pow(1.0 - facing, 4.0) * (0.12 + 0.22 * (1.0 - roughness));
+#else
     float nl = dot(n, toLamp);
     // Light bleeds a little past the shadow edge through flesh, further through fins.
     float soft = mix(0.16, 0.5, thin);
@@ -356,6 +410,7 @@ void main() {
     color += lamp * ggx(n, v, toLamp, roughness, f0) * 2.2;
     color += uDay * ggx(n, v, vec3(0.0, 1.0, 0.0), max(roughness, 0.3), f0) * 0.8;
     color += around * (f0 + edge * (1.0 - roughness) * 0.55);
+#endif
 
     if (kind > 4.5) {
       // Comb rows split white light into moving bands of colour.
@@ -369,8 +424,21 @@ void main() {
     1.0 - abs(fract(vKind.z * uFlash.z - uFlash.y + 0.5) - 0.5) * 2.0);
   color += glow * (vColor * uGlow + uFlashColor * wave);
 
+#ifdef DUGONG_SKIN
+  float range = distance(vWorld, cameraPosition);
+  vec3 clear = exp(-uExtinction * range * 1.06);
+  // Water between diver and skin scatters ambient light into view.
+  float veil = (1.0 - exp(-range * 0.05)) * uFade;
+  vec3 scatter = (uWaterSide * 0.55 + uWaterUp * 0.45) *
+    (uDay * 0.22 + lamp * 0.16);
+  alpha *= uFade;
+  float transmission = dot(clear, vec3(0.3333));
+  float coverage = clamp(transmission + (1.0 - transmission) * veil, 0.0, 1.0);
+  gl_FragColor = vec4((color * clear + scatter * veil) * alpha, alpha * coverage);
+#else
   vec3 clear = exp(-uExtinction * distance(vWorld, cameraPosition));
   alpha *= uFade;
   gl_FragColor = vec4(color * clear * alpha, alpha * dot(clear, vec3(0.3333)));
+#endif
 }
 `

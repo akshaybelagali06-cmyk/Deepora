@@ -57,7 +57,11 @@ describe('animals', () => {
       expect(spec, creature.model).toBeDefined()
       if (spec.file) {
         expect(published(spec.file), spec.file).toBe(true)
-        expect(creature.modelLicence).toMatch(/CC BY 4\.0|CC0/)
+        if (creature.model === 'dugong') {
+          expect(creature.modelLicence).toBe(
+            'AI-generated with Miora from a Gemini image. Output owned by the user under the Miora service agreement.',
+          )
+        } else expect(creature.modelLicence).toMatch(/CC BY 4\.0|CC0/)
       } else expect(SHAPES[creature.model]).toBeDefined()
       expect(published(`/thumbs/${id}.webp`)).toBe(true)
 
@@ -133,7 +137,7 @@ describe('licences', () => {
   it('has an entry with a source and a licence for every published file', () => {
     for (const { path, source, license } of manifest.assets) {
       expect(source, path).not.toBe('')
-      expect(license, path).not.toMatch(/NC|ND|unknown/i)
+      expect(license, path).not.toMatch(/\b(?:NC|ND)\b|unknown/i)
     }
     const covered = manifest.assets.map(({ path }) => path.replace('public', ''))
     const files = Object.keys(import.meta.glob('/public/**/*', { query: '?url' }))

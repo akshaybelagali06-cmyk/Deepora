@@ -6,6 +6,7 @@ import { LAYOUT, findStop } from '../lib/descent'
 import { MODELS } from '../models/specs'
 import type { Act, ModelSpec } from '../models/types'
 import { useExploration } from '../stores/exploration'
+import { DugongEffects } from './dugongEffects'
 import { createGlowBurst } from './glowBurst'
 import { bringToLife } from './living'
 import type { Living } from './living'
@@ -25,6 +26,8 @@ interface Met {
   locals: readonly (readonly [Vector3, Vector3, Vector3])[]
   /** Height of its lowest point in the world. */
   feet: number
+  /** Carries a local cloud of silt and haze. */
+  cloudy: boolean
 }
 
 /** Steady place for an id, so an animal is met on the same side every visit. */
@@ -51,6 +54,8 @@ function meetable(
   length: number,
   geometry: BufferGeometry,
   map: Texture | null,
+  normalMap: Texture | null,
+  roughnessMap: Texture | null,
   acts: Readonly<Record<string, string>>,
 ): Met {
   const seated = SEATED.has(spec.habit)
@@ -61,6 +66,8 @@ function meetable(
     length,
     geometry,
     map,
+    normalMap,
+    roughnessMap,
     place: {
       // The ground is level near the middle, so animals that stand stay close to it.
       x: (spot(id) - 0.5) * (seated ? Math.min(1.8, 1.5 * free) : 1.5 * free),
@@ -83,6 +90,7 @@ function meetable(
     living,
     locals,
     feet: -y + soleOf(geometry) * length,
+    cloudy: Boolean(spec.skinMaps),
     presence: {
       id,
       position: new Vector3().copy(actor.position),
@@ -96,11 +104,13 @@ function meetable(
   }
 }
 
-function disposeOf({ living: { mesh, map } }: Met) {
+function disposeOf({ living: { mesh, map, normalMap, roughnessMap } }: Met) {
   mesh.geometry.dispose()
   for (const material of [mesh.material].flat()) material.dispose()
   if ('isInstancedMesh' in mesh) mesh.dispose()
   map?.dispose()
+  normalMap?.dispose()
+  roughnessMap?.dispose()
 }
 
 function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolean }) {
@@ -117,10 +127,22 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
     let made: Met | null = null
 
     async function arrive() {
-      const { geometry, map } = await loadModel(creature.model, spec)
+      const { geometry, map, normalMap, roughnessMap } = await loadModel(
+        creature.model,
+        spec,
+      )
       const acts = Object.fromEntries(creature.points.map(({ key, act }) => [key, act]))
-      const next = meetable(id, spec, length, geometry, map, acts)
-      await prepare(gl, camera, next.living.body, [map])
+      const next = meetable(
+        id,
+        spec,
+        length,
+        geometry,
+        map,
+        normalMap,
+        roughnessMap,
+        acts,
+      )
+      await prepare(gl, camera, next.living.body, [map, normalMap, roughnessMap])
       if (gone) {
         disposeOf(next)
         return
@@ -162,10 +184,12 @@ function CreatureView({ id, reducedMotion }: { id: string; reducedMotion: boolea
   }, -1)
 
   if (!met) return null
-  const { living, presence, feet } = met
+  const { living, presence, feet, cloudy } = met
   return (
     <>
-      <primitive object={living.body} dispose={null} />
+      <primitive object={living.body} dispose={null}>
+        {cloudy ? <DugongEffects living={living} /> : null}
+      </primitive>
       <PlaceView
         id={id}
         reducedMotion={reducedMotion}

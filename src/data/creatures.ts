@@ -167,7 +167,8 @@ export const CREATURES: readonly Creature[] = [
       },
     ],
     model: 'dugong',
-    modelLicence: 'Sketchfab, Ian Christopher, CC BY 4.0',
+    modelLicence:
+      'AI-generated with Miora from a Gemini image. Output owned by the user under the Miora service agreement.',
   },
   {
     id: 'ocellaris-clownfish',

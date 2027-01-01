@@ -185,19 +185,18 @@ export const DRESSES: Readonly<
       alpha: p.y > 0.33 ? 0 : 1,
     }
   }),
-  dugong: dress(
-    (p) => ({
-      color: mix(
-        counter(INK.dugongBack, INK.dugongBelly, -0.3)(p),
-        INK.dugongBack,
-        0.4 * blotch(p, 14),
-      ),
-      kind: KIND.wrinkled,
-      flap: outside(0.12, 0.25)(p) * smooth(-0.25, -0.1, p.x),
-      wet: 0.35,
-    }),
-    { at: [0.36, 0.055, 0.066], radius: 0.0085, iris: INK.eyeDark, pupil: 0.7 },
-  ),
+  // The file carries its own PBR skin; only the moving weights and thin edges are ours.
+  dugong: dress((p) => {
+    const flipper =
+      outside(0.12, 0.19)(p) * smooth(-0.03, -0.13, p.y) * smooth(0, 0.1, p.x)
+    const fluke = smooth(-0.34, -0.5, p.x) * smooth(-0.04, -0.15, p.y)
+    return {
+      kind: KIND.smooth,
+      flap: flipper,
+      thin: 0.38 * Math.max(flipper, fluke),
+      wet: 0.4,
+    }
+  }),
   elephantSeal: dress(
     (p) => ({
       color: mix(

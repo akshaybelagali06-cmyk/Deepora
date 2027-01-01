@@ -53,7 +53,11 @@ function createBuilt(): Built {
         if ('isInstancedMesh' in mesh)
           (mesh as unknown as { dispose: () => void }).dispose()
       })
-      for (const { map } of built.living) map?.dispose()
+      for (const { map, normalMap, roughnessMap } of built.living) {
+        map?.dispose()
+        normalMap?.dispose()
+        roughnessMap?.dispose()
+      }
       for (const clean of cleanups) clean()
     },
   }
@@ -157,7 +161,11 @@ export function PlaceView({
         gl,
         camera,
         next.root,
-        next.living.map(({ map }) => map),
+        next.living.flatMap(({ map, normalMap, roughnessMap }) => [
+          map,
+          normalMap,
+          roughnessMap,
+        ]),
       )
       if (gone) {
         next.dispose()

@@ -41,10 +41,18 @@ export function createActorUniforms(spec: ModelSpec) {
 
 export type ActorUniforms = ReturnType<typeof createActorUniforms>
 
+interface MaterialOptions {
+  posed: boolean
+  map: Texture | null
+  normalMap?: Texture | null
+  roughnessMap?: Texture | null
+  clear: boolean
+}
+
 /** One material, or a solid and a see-through one that share every uniform. */
 export function createCreatureMaterials(
   uniforms: ActorUniforms,
-  options: { posed: boolean; map: Texture | null; clear: boolean },
+  options: MaterialOptions,
 ): ShaderMaterial | ShaderMaterial[] {
   const solid = createMaterial(uniforms, { ...options, clear: false })
   return options.clear ? [solid, createMaterial(uniforms, options)] : solid
@@ -52,14 +60,21 @@ export function createCreatureMaterials(
 
 function createMaterial(
   uniforms: ActorUniforms,
-  options: { posed: boolean; map: Texture | null; clear: boolean },
+  options: MaterialOptions,
 ): ShaderMaterial {
   const defines: Record<string, string> = {}
   if (options.posed) defines.HAS_POSE = ''
   if (options.map) defines.HAS_MAP = ''
+  if (options.map && options.normalMap && options.roughnessMap) defines.DUGONG_SKIN = ''
   return new ShaderMaterial({
     defines,
-    uniforms: { ...world, ...uniforms, uMap: { value: options.map } },
+    uniforms: {
+      ...world,
+      ...uniforms,
+      uMap: { value: options.map },
+      uNormalMap: { value: options.normalMap ?? null },
+      uRoughnessMap: { value: options.roughnessMap ?? null },
+    },
     vertexShader: CREATURE_VERTEX_SHADER,
     fragmentShader: CREATURE_FRAGMENT_SHADER,
     side: DoubleSide,

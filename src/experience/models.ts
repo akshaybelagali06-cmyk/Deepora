@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, SRGBColorSpace } from 'three'
+import { BufferAttribute, BufferGeometry, NoColorSpace, SRGBColorSpace } from 'three'
 import type { Mesh, MeshStandardMaterial, Texture, TypedArray } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -8,6 +8,8 @@ import type { ModelSpec } from '../models/types'
 export interface LoadedModel {
   geometry: BufferGeometry
   map: Texture | null
+  normalMap: Texture | null
+  roughnessMap: Texture | null
 }
 
 interface ShapeMessage {
@@ -81,8 +83,14 @@ async function readFile(spec: ModelSpec, url: string): Promise<LoadedModel> {
   })
   if (!source) throw new Error(`${url} holds no mesh.`)
   const mesh = source as Mesh
-  const map = (mesh.material as MeshStandardMaterial).map
+  const material = mesh.material as MeshStandardMaterial
+  const map = material.map ?? null
   if (map) map.colorSpace = SRGBColorSpace
+  // Only models that ask for skin maps pay for reading their normal and roughness.
+  const normalMap = spec.skinMaps ? (material.normalMap ?? null) : null
+  const roughnessMap = spec.skinMaps ? (material.roughnessMap ?? null) : null
+  if (normalMap) normalMap.colorSpace = NoColorSpace
+  if (roughnessMap) roughnessMap.colorSpace = NoColorSpace
 
   // Quantised numbers become plain floats, so every animal shares one shader.
   const packed = mesh.geometry
@@ -106,7 +114,7 @@ async function readFile(spec: ModelSpec, url: string): Promise<LoadedModel> {
   packed.dispose()
   const geometry = DRESSES[spec.dress ?? 'plain'](plain)
   geometry.computeBoundingSphere()
-  return { geometry, map }
+  return { geometry, map, normalMap, roughnessMap }
 }
 
 /** Loads one animal. The caller owns the result and must dispose it. */
@@ -114,5 +122,10 @@ export async function loadModel(id: string, spec: ModelSpec): Promise<LoadedMode
   if (spec.file) return readFile(spec, spec.file)
   // Hundreds of small bodies need fewer triangles each.
   const detail = spec.school ? 0.55 : 1
-  return { geometry: await shapeInWorker(id, detail), map: null }
+  return {
+    geometry: await shapeInWorker(id, detail),
+    map: null,
+    normalMap: null,
+    roughnessMap: null,
+  }
 }

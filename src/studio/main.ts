@@ -70,7 +70,7 @@ window.draw = async (id, pose = 0, flash = 0, day = 0) => {
     for (const material of [last.material].flat()) material.dispose()
   }
   const spec = MODELS[id] ?? PROPS[id]
-  const { geometry, map } = await loadModel(id, spec)
+  const { geometry, map, normalMap, roughnessMap } = await loadModel(id, spec)
   const uniforms = createActorUniforms(spec)
   uniforms.uPose.value = pose
   uniforms.uFlash.value.x = flash
@@ -79,6 +79,8 @@ window.draw = async (id, pose = 0, flash = 0, day = 0) => {
   const material = createCreatureMaterials(uniforms, {
     posed: Boolean(geometry.getAttribute('aPose')),
     map,
+    normalMap,
+    roughnessMap,
     clear: spec.clear ?? false,
   })
   // The app applies film response later, in its own pass.

@@ -195,11 +195,11 @@
     {
       "id": "dugong-model",
       "path": "public/models/dugong.glb",
-      "title": "Dugong (Sea Cow)",
-      "author": "Ian Christopher",
-      "source": "https://sketchfab.com/3d-models/dugong-sea-cow-17bdf341fcc047888935f67a05dd2fea",
-      "license": "CC BY 4.0",
-      "changes": "Turned, simplified, textures baked into one picture and compressed"
+      "title": "Dugong",
+      "author": "AI-generated with Miora",
+      "source": "https://miora.design/3d/gen3dmodel",
+      "license": "AI-generated with Miora from a Gemini image. Output owned by the user under the Miora service agreement.",
+      "changes": "Turned to face +x, centred, simplified, textures resized to 2048 px and compressed"
     },
     {
       "id": "elephant-seal-model",

@@ -26,8 +26,6 @@ export const INK = {
   eyeGold: [0.36, 0.24, 0.07],
   eyeGreen: [0.07, 0.26, 0.12],
   eyeSilver: [0.17, 0.18, 0.18],
-  dugongBack: [0.2, 0.155, 0.12],
-  dugongBelly: [0.42, 0.33, 0.28],
   sealBack: [0.15, 0.105, 0.075],
   sealBelly: [0.3, 0.22, 0.155],
   swordBack: [0.05, 0.045, 0.075],

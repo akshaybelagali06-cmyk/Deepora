@@ -8,16 +8,22 @@ export const FILE_MODELS: Readonly<Record<string, ModelSpec>> = {
   dugong: {
     file: file('dugong'),
     dress: 'dugong',
-    tall: 0.46,
-    skin: [6, 0.0012, 0.5, 0.6],
-    motion: whale(0.05, 0.28, 0.1),
+    skinMaps: true,
+    tall: 0.375,
+    skin: [6, 0.0012, 0, 0.6],
+    motion: {
+      swim: [0.06, 3.2, 0.18],
+      vertical: true,
+      flap: [0.012, 0.14, 0.35],
+      speed: 0.055,
+    },
     habit: 'cruise',
     notice: 'curious',
     special: [{ act: 'nod', from: 0.2, to: 5, amount: -1 }],
     points: {
-      snout: [0.47, -0.02, 0.05],
-      flipper: [0.16, -0.1, 0.2],
-      tail: [-0.46, -0.2, 0],
+      snout: [0.47, 0.0, 0.04],
+      flipper: [0.16, -0.14, 0.17],
+      tail: [-0.455, -0.148, 0.1],
     },
   },
   clownfish: {

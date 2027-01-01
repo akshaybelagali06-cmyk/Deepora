@@ -80,6 +80,8 @@ export interface ModelSpec {
   file?: string
   /** Colours a file that has no texture, and marks its moving parts. */
   dress?: string
+  /** Use the file's normal and roughness maps as well as its colour map. */
+  skinMaps?: boolean
   /** Multiplies the texture colours. */
   tint?: Vec3
   /** Length on screen in world units, when the usual scale does not suit it. */

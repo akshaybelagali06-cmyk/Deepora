@@ -13,9 +13,13 @@ export interface Living {
   body: Group
   mesh: Mesh<BufferGeometry, Skin> | InstancedMesh<BufferGeometry, Skin>
   map: Texture | null
+  normalMap: Texture | null
+  roughnessMap: Texture | null
   actor: Actor
   /** How far the body is in its second pose, 0 to 1. */
   pose: () => number
+  /** Current visibility, 0 to 1. */
+  opacity: () => number
   /** Dims it, or shows it at once. */
   fadeTo: (goal: number, share: number) => void
   fade: (value: number) => void
@@ -26,6 +30,8 @@ export function bringToLife({
   length,
   geometry,
   map,
+  normalMap = null,
+  roughnessMap = null,
   place,
   seed,
   turn = 0,
@@ -35,6 +41,8 @@ export function bringToLife({
   length: number
   geometry: BufferGeometry
   map: Texture | null
+  normalMap?: Texture | null
+  roughnessMap?: Texture | null
   place: ActorPlace
   seed: number
   turn?: number
@@ -44,6 +52,8 @@ export function bringToLife({
   const material = createCreatureMaterials(uniforms, {
     posed: Boolean(geometry.getAttribute('aPose')),
     map,
+    normalMap,
+    roughnessMap,
     clear: spec.clear ?? false,
   })
   const body = new Group()
@@ -58,8 +68,11 @@ export function bringToLife({
     body,
     mesh,
     map,
+    normalMap,
+    roughnessMap,
     actor: createActor(spec, uniforms, body, place, length),
     pose: () => uniforms.uPose.value,
+    opacity: () => uniforms.uFade.value,
     fadeTo: (goal, share) => {
       uniforms.uFade.value += (goal - uniforms.uFade.value) * share
       body.visible = uniforms.uFade.value > 0.02
