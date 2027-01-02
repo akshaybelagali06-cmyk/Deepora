@@ -28,19 +28,21 @@ import {
 } from '../config/underwaterOptics'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { createTokenColor } from '../lib/designTokens'
+import { shaftsWeightAt } from '../lib/underwaterEffects'
 import type { QualityTier } from '../types/quality-tier'
+import { updateLocalLights } from './localLights'
 import {
   BLOOM_FRAGMENT_SHADER,
   COMPOSITE_FRAGMENT_SHADER,
+  REFRACTION_COPY_FRAGMENT_SHADER,
   VOLUMETRIC_FRAGMENT_SHADER,
 } from './pipelineShaders'
+import { createShadowSystem } from './shadowPass'
 import { FULLSCREEN_VERTEX_SHADER } from './underwaterShaders'
 import { stage, world } from './world'
 
 const EXPOSURE = 1.12
 const VOLUMETRIC_INTENSITY = 0.065
-/** Sun shafts are gone below this depth, so the pass is skipped. */
-const SHAFTS_END_M = 190
 const BLOOM_SCALE = 0.25
 const BLACK = new Color(0, 0, 0)
 
@@ -88,6 +90,16 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
   const volumetricTarget = createTarget(hdr)
   const bloomA = createTarget(hdr)
   const bloomB = createTarget(hdr)
+  const refractionTarget = settings.refraction ? createTarget(hdr) : null
+  const shadowSystem = createShadowSystem(gl, settings.shadowMapSize)
+
+  world.uNoiseOctaves.value = settings.noiseOctaves
+  world.uCausticSamples.value = settings.causticSamples
+  world.uReflectionSamples.value = settings.reflectionSamples
+  world.uShadowTaps.value = Math.max(1, settings.shadowTaps)
+  // The copy is filled after the first scene draw, so refraction starts off.
+  world.uRefractionStrength.value = 0
+  world.uRefractionMap.value = refractionTarget?.texture ?? null
 
   const shared = {
     uCameraWorld: { value: new Matrix4() },
@@ -97,6 +109,7 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
     uShafts: { value: 1 },
     uSunDirection: { value: new Vector3(...SUN_DIRECTION).normalize() },
     uTime: world.uTime,
+    uNoiseOctaves: world.uNoiseOctaves,
     uColorSurface: { value: createTokenColor('--color-depth-surface') },
     uColorDepth200: { value: createTokenColor('--color-depth-200m') },
   }
@@ -122,6 +135,15 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
       uThreshold: { value: 0 },
     },
     BLOOM_FRAGMENT_SHADER,
+  )
+  const copyMaterial = createPass(
+    {
+      uSceneColor: { value: sceneTarget.texture },
+      uSceneDepth: { value: sceneTarget.depthTexture },
+      uNear: { value: 0.1 },
+      uFar: { value: 1_000 },
+    },
+    REFRACTION_COPY_FRAGMENT_SHADER,
   )
   const composite = createPass(
     {
@@ -178,6 +200,10 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
         for (const target of [bloomA, bloomB]) {
           target.setSize(part(w, BLOOM_SCALE), part(h, BLOOM_SCALE))
         }
+        if (refractionTarget) {
+          const refractionScale = settings.refractionScale
+          refractionTarget.setSize(part(w, refractionScale), part(h, refractionScale))
+        }
         composite.uniforms.uVolumetricTexel.value.set(
           1 / volumetricTarget.width,
           1 / volumetricTarget.height,
@@ -188,14 +214,37 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
       shared.uCameraPosition.value.setFromMatrixPosition(camera.matrixWorld)
       shared.uTanHalfFov.value = Math.tan((camera.fov * Math.PI) / 360)
       shared.uAspect.value = w / h
+      world.uResolution.value.set(w, h)
+      const elements = camera.matrixWorld.elements
+      world.uCameraRight.value.set(elements[0], elements[1], elements[2])
+      world.uCameraUp.value.set(elements[4], elements[5], elements[6])
       volumetric.uniforms.uNear.value = camera.near
       volumetric.uniforms.uFar.value = camera.far
-      const shafts = Math.max(0, 1 - stage.depthM / SHAFTS_END_M) ** 1.5
+      const shafts = shaftsWeightAt(stage.depthM)
       shared.uShafts.value = shafts
+      updateLocalLights(
+        camera.position.x,
+        camera.position.y,
+        camera.position.z,
+        settings.localLightCount,
+      )
+      const shadowActive =
+        settings.shadowMapSize > 0 && world.uEffectWeights.value.y > 0.001
+      shadowSystem.render(camera, shadowActive)
 
       gl.setClearColor(BLACK, 0)
       gl.setRenderTarget(sceneTarget)
       gl.render(scene, camera)
+
+      // Screen-space refraction reads the previous frame's resolved scene and
+      // depth. That keeps the scene to one MSAA pass while distortion stays
+      // within a frame of the background it bends.
+      if (refractionTarget) {
+        copyMaterial.uniforms.uNear.value = camera.near
+        copyMaterial.uniforms.uFar.value = camera.far
+        draw(copyMaterial, refractionTarget)
+        world.uRefractionStrength.value = 1
+      }
 
       if (shafts > 0) draw(volumetric, volumetricTarget)
       else clear(volumetricTarget)
@@ -217,11 +266,19 @@ function createPipeline(gl: WebGLRenderer, textures: SceneTextures, tier: Qualit
       draw(composite, null)
     },
     dispose() {
+      if (world.uRefractionMap.value === refractionTarget?.texture) {
+        world.uRefractionMap.value = null
+        world.uRefractionStrength.value = 0
+      }
+      shadowSystem.dispose()
       sceneTarget.depthTexture?.dispose()
+      refractionTarget?.dispose()
       for (const target of [sceneTarget, volumetricTarget, bloomA, bloomB]) {
         target.dispose()
       }
-      for (const material of [volumetric, bloom, composite]) material.dispose()
+      for (const material of [volumetric, bloom, copyMaterial, composite]) {
+        material.dispose()
+      }
       quad.geometry.dispose()
     },
   }

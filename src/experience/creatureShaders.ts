@@ -1,61 +1,7 @@
-/** Light shared by animals, rock and mud: daylight, caustics and the submarine lamp. */
-export const WATER_LIGHT_GLSL = `
-uniform float uTime;
-uniform vec3 uDay;
-uniform float uCaustics;
-uniform vec3 uLampPosition;
-uniform vec3 uLampDirection;
-uniform float uLampPower;
-uniform vec3 uExtinction;
-uniform vec3 uWaterUp;
-uniform vec3 uWaterSide;
-uniform vec3 uWaterDown;
-uniform sampler2D uCausticsTile;
+import { REFRACTION_DEPTH_RANGE } from '../config/underwaterOptics'
+import { WATER_LIGHT_GLSL } from './lightingShaders'
 
-const vec3 LAMP_TINT = vec3(1.0, 0.95, 0.86);
-
-float lampCone(vec3 point) {
-  vec3 ray = point - uLampPosition;
-  float range = length(ray);
-  float aim = dot(ray / max(range, 0.001), uLampDirection);
-  // A bright centre, a soft edge, and the faint spill every real lamp has.
-  float cone = smoothstep(0.90, 0.992, aim) + 0.16 * smoothstep(0.55, 0.95, aim);
-  return cone * uLampPower * 34.0 / (6.0 + range * range);
-}
-
-vec3 lampLight(vec3 point) {
-  // Large animals are met from far away, so the lamp is treated as sent ahead to them.
-  return LAMP_TINT * lampCone(point) *
-    exp(-uExtinction * min(distance(point, uLampPosition), 6.0));
-}
-
-float causticAt(vec3 point) {
-  vec2 p = point.xz * 0.21 + point.y * vec2(0.05, -0.04);
-  float a = texture2D(uCausticsTile, p + vec2(uTime * 0.021, uTime * 0.013)).r;
-  float b = texture2D(uCausticsTile, p * 0.77 - vec2(uTime * 0.017, uTime * 0.019)).r;
-  return min(a, b) * 2.6;
-}
-
-// Water seen in a direction: the environment map for wet reflections.
-vec3 waterAround(vec3 direction) {
-  vec3 sides = mix(uWaterDown, uWaterSide, smoothstep(-0.7, 0.05, direction.y));
-  return mix(sides, uWaterUp, smoothstep(0.1, 0.95, direction.y));
-}
-
-float ggx(vec3 n, vec3 v, vec3 l, float roughness, float f0) {
-  vec3 h = normalize(v + l);
-  float a = roughness * roughness;
-  float a2 = a * a;
-  float nh = max(dot(n, h), 0.0);
-  float nl = max(dot(n, l), 0.0);
-  float nv = max(dot(n, v), 0.001);
-  float d = nh * nh * (a2 - 1.0) + 1.0;
-  float k = a * 0.5;
-  float g = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
-  float f = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
-  return min(a2 / (3.14159 * d * d) * g * f * 0.25 * nl, 24.0);
-}
-`
+export { WATER_LIGHT_GLSL }
 
 export const CREATURE_VERTEX_SHADER = `
 attribute vec3 aColor;
@@ -343,10 +289,14 @@ void main() {
   float edge = pow(1.0 - facing, 3.0);
   vec3 toLamp = normalize(uLampPosition - vWorld);
   vec3 lamp = lampLight(vWorld);
+  float sunShadow = shadowVisibility(vWorld);
   float up = n.y * 0.5 + 0.5;
-  vec3 day = uDay * (0.24 + 0.76 * up * up);
-  day *= 1.0 + uCaustics * causticAt(vWorld) * smoothstep(-0.1, 0.8, n.y);
-  vec3 around = waterAround(reflect(-v, n));
+  vec3 day = uDay * (0.24 + 0.76 * up * up) * sunShadow;
+  vec3 causticColor = causticPattern(vWorld);
+  day *= 1.0 + vec3(uCaustics * uEffectWeights.x) * causticColor *
+    smoothstep(-0.1, 0.8, n.y) * sunShadow;
+  vec3 around = waterReflection(reflect(-v, n), roughness);
+  float fresnel = fresnelRoughness(facing, f0, roughness);
 
   vec3 color;
 
@@ -366,7 +316,7 @@ void main() {
     color = inner * (day + lamp * (0.25 + 0.75 * max(dot(smoothNormal, toLamp), 0.0)));
     color += shine * lamp;
     color += lamp * ggx(smoothNormal, v, toLamp, 0.13, 0.05) * 1.4;
-    color += waterAround(reflect(-v, smoothNormal)) * (0.05 + 0.6 * edge);
+    color += waterReflection(reflect(-v, smoothNormal), 0.08) * (0.05 + 0.6 * edge);
     alpha = 1.0;
   } else if (kind > 5.5) {
     // Jelly: clear in the middle, brighter where we look through more of it.
@@ -375,7 +325,8 @@ void main() {
     float through = pow(max(dot(-v, toLamp), 0.0), 3.0);
     vec3 lit = day * 1.15 + lamp * (wrap + through * 1.5);
     color = albedo * lit * (0.55 + 0.75 * shell);
-    color += lamp * ggx(n, v, toLamp, 0.2, 0.03) * 0.5 + around * edge * 0.35;
+    color += lamp * ggx(n, v, toLamp, 0.2, 0.03) * 0.5 +
+      around * fresnel * 0.65 + rimScatter(n, v, albedo, roughness, 0.35);
     alpha = clamp(alpha + (1.0 - alpha) * shell * 0.62, 0.0, 1.0) *
       (0.82 + 0.3 * texture2D(uDetailNoise, vLocal.xy * 1.7 + vLocal.z).r);
   } else {
@@ -392,12 +343,12 @@ void main() {
     color = albedo * (lamp * (diffuse + through * 0.7) * bleed + warmDay);
     vec3 fill = mix(uWaterSide, uWaterUp, max(n.y, 0.0));
     color += albedo * fill * (0.08 + 0.12 * max(n.y, 0.0));
-    float fresnel = f0 + (1.0 - f0) * pow(1.0 - facing, 5.0);
     color += lamp * ggx(n, v, toLamp, roughness, f0) * 2.4;
     color += lamp * ggx(n, v, toLamp, clamp(roughness * 0.42, 0.08, 0.24), 0.02) * 0.7;
     color += uDay * ggx(n, v, upVector, max(roughness, 0.22), f0) * 1.1;
     color += around * fresnel * (1.0 - 0.72 * roughness);
     color += fill * pow(1.0 - facing, 4.0) * (0.12 + 0.22 * (1.0 - roughness));
+    color += rimScatter(n, v, albedo, roughness, 0.45);
 #else
     float nl = dot(n, toLamp);
     // Light bleeds a little past the shadow edge through flesh, further through fins.
@@ -409,7 +360,8 @@ void main() {
     color += albedo * uDay * thin * 0.55 * max(-n.y, 0.0);
     color += lamp * ggx(n, v, toLamp, roughness, f0) * 2.2;
     color += uDay * ggx(n, v, vec3(0.0, 1.0, 0.0), max(roughness, 0.3), f0) * 0.8;
-    color += around * (f0 + edge * (1.0 - roughness) * 0.55);
+    color += around * fresnel * (1.0 - 0.35 * roughness);
+    color += rimScatter(n, v, albedo, roughness, 0.4);
 #endif
 
     if (kind > 4.5) {
@@ -419,6 +371,35 @@ void main() {
       color += rainbow * rainbow * (lamp * 1.5 + uDay * 0.9) * (0.35 + 0.65 * sin(band * 14.0) * sin(band * 14.0));
     }
   }
+
+  color += localLighting(vWorld, n, v, albedo, roughness, f0);
+
+#ifdef CLEAR_BODY
+  if (uRefractionStrength > 0.001 && uEffectWeights.w > 0.001) {
+    vec2 screenUv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+    float ownDepth = clamp(
+      -(viewMatrix * vec4(vWorld, 1.0)).z,
+      0.0,
+      ${(REFRACTION_DEPTH_RANGE - 0.5).toFixed(1)}
+    );
+    vec2 viewNormal = vec2(dot(n, uCameraRight), dot(n, uCameraUp));
+    vec2 refractedUv = clamp(
+      screenUv + viewNormal * (0.055 / (1.0 + ownDepth * 0.12)),
+      vec2(0.001),
+      vec2(0.999)
+    );
+    vec4 background = texture2D(uRefractionMap, refractedUv);
+    float behind = ownDepth + 0.15;
+    if (background.a * ${REFRACTION_DEPTH_RANGE}.0 <= behind) {
+      vec4 straight = texture2D(uRefractionMap, screenUv);
+      background = straight.a * ${REFRACTION_DEPTH_RANGE}.0 > behind
+        ? straight
+        : vec4(0.0);
+    }
+    color += background.rgb * (0.42 + 0.58 * albedo) *
+      uRefractionStrength * uEffectWeights.w * 0.6;
+  }
+#endif
 
   float wave = uFlash.x * smoothstep(1.0 - uFlash.w, 1.0,
     1.0 - abs(fract(vKind.z * uFlash.z - uFlash.y + 0.5) - 0.5) * 2.0);

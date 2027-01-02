@@ -4,6 +4,7 @@ import { Color, MathUtils, Vector3 } from 'three'
 import type { SceneTextures } from '../hooks/useSceneTextures'
 import { depthToZone, scrollToDepth } from '../lib/depth'
 import { LAYOUT, STOPS } from '../lib/descent'
+import { depthEffectWeightsAt } from '../lib/underwaterEffects'
 import { createTokenColor } from '../lib/designTokens'
 import { daylightAt, lampAt, waterGlowAt } from '../lib/environment'
 import { useExploration } from '../stores/exploration'
@@ -69,7 +70,14 @@ export function WorldLight({
       Math.exp(-ABSORPTION[2] * depthM),
     )
     spectral.multiplyScalar(day * 1.35)
-    world.uCaustics.value = 1.5 * Math.exp(-depthM / 38)
+    const effects = depthEffectWeightsAt(depthM)
+    world.uCaustics.value = 1.5
+    world.uEffectWeights.value.set(
+      effects.caustics,
+      effects.shadows,
+      effects.biolum,
+      effects.refraction,
+    )
 
     const glow = waterGlowAt(depthM)
     // Open water turns from teal to blue as green light dies out, then to black.

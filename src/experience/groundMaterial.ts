@@ -107,13 +107,21 @@ void main() {
 
   vec3 toLamp = normalize(uLampPosition - vWorld);
   vec3 lamp = lampLight(vWorld) * uLampShare;
+  float sunShadow = shadowVisibility(vWorld);
   float up = n.y * 0.5 + 0.5;
-  vec3 day = uDay * (0.12 + 0.88 * up * up) * shade;
-  day *= 1.0 + uCaustics * causticAt(vWorld) * smoothstep(0.0, 0.8, n.y);
+  vec3 day = uDay * (0.12 + 0.88 * up * up) * shade * sunShadow;
+  vec3 causticColor = causticPattern(vWorld);
+  day *= 1.0 + vec3(uCaustics * uEffectWeights.x) * causticColor *
+    smoothstep(0.0, 0.8, n.y) * sunShadow;
   vec3 color = albedo * day * under;
   color += albedo * lamp * max(dot(n, toLamp), 0.0) * mix(shade, 1.0, 0.35) * mix(under, 1.0, 0.4);
   color += lamp * ggx(n, v, toLamp, roughness, 0.03) * shade;
-  color += waterAround(n) * albedo * 0.35 * shade * under;
+  float facing = max(dot(n, v), 0.0);
+  float fresnel = fresnelRoughness(facing, 0.03, roughness);
+  vec3 ambient = waterAround(n) * albedo * 0.35;
+  vec3 reflection = waterReflection(reflect(-v, n), roughness) * fresnel * 0.55;
+  color += (ambient + reflection) * shade * under;
+  color += localLighting(vWorld, n, v, albedo, roughness, 0.03) * shade;
 
   vec3 clear = exp(-uExtinction * distance(vWorld, cameraPosition));
   gl_FragColor = vec4(color * clear, dot(clear, vec3(0.3333))) * uFade * edge;

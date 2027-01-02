@@ -1,6 +1,14 @@
-import { Color, Vector2, Vector3, Vector4 } from 'three'
+import { Color, Matrix4, Vector2, Vector3, Vector4 } from 'three'
 import type { Texture } from 'three'
-import { EXTINCTION_RGB } from '../config/underwaterOptics'
+import {
+  EXTINCTION_RGB,
+  MAX_LOCAL_LIGHTS,
+  SUN_DIRECTION,
+  SURFACE_HEIGHT,
+} from '../config/underwaterOptics'
+
+const localSphere = () => Array.from({ length: MAX_LOCAL_LIGHTS }, () => new Vector4())
+const localColor = () => Array.from({ length: MAX_LOCAL_LIGHTS }, () => new Vector4())
 
 /**
  * Light and water shared by every shader. Materials hold these same objects, so one
@@ -29,6 +37,27 @@ export const world = {
   uRockRelief: { value: null as Texture | null },
   uMudColor: { value: null as Texture | null },
   uMudRelief: { value: null as Texture | null },
+  /** Caustics, shadows, bioluminescence, refraction. Written from depth weights. */
+  uEffectWeights: { value: new Vector4(1, 1, 0.25, 1) },
+  uSunDirection: { value: new Vector3(...SUN_DIRECTION).normalize() },
+  uSurfaceHeight: { value: SURFACE_HEIGHT },
+  uNoiseOctaves: { value: 3 },
+  uCausticSamples: { value: 2 },
+  uReflectionSamples: { value: 1 },
+  uLocalLightCount: { value: 0 },
+  uLocalLightPos: { value: localSphere() },
+  uLocalLightColor: { value: localColor() },
+  uShadowMap: { value: null as Texture | null },
+  uShadowMatrix: { value: new Matrix4() },
+  uShadowTexel: { value: new Vector2(1, 1) },
+  uShadowStrength: { value: 0 },
+  uShadowTaps: { value: 6 },
+  uShadowEnabled: { value: 0 },
+  uRefractionMap: { value: null as Texture | null },
+  uRefractionStrength: { value: 0 },
+  uResolution: { value: new Vector2(1, 1) },
+  uCameraRight: { value: new Vector3(1, 0, 0) },
+  uCameraUp: { value: new Vector3(0, 1, 0) },
 }
 
 /** Values for scene code that the shaders do not need. */

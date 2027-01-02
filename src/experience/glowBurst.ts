@@ -13,7 +13,23 @@ import { world } from './world'
 
 // One shared pool of glowing drops for every animal that sheds light.
 const COUNT = 260
-const LIFE = 5
+export const GLOW_LIFE = 5
+
+/** Recent light bursts, read by the local light pool without touching the GPU buffers. */
+export interface GlowBurstLight {
+  x: number
+  y: number
+  z: number
+  start: number
+  size: number
+  color: Color
+}
+const MAX_BURSTS = 12
+export const glowBursts: readonly GlowBurstLight[] = Array.from(
+  { length: MAX_BURSTS },
+  () => ({ x: -100, y: -100, z: -100, start: -100, size: 0, color: new Color() }),
+)
+let nextBurst = 0
 
 const start = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4)
 const drift = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4)
@@ -25,7 +41,8 @@ let next = 0
 
 export function emitGlow(at: Vector3, size: number, color: Color): void {
   const spread = size * 0.12
-  start.setXYZW(next, at.x, at.y, at.z, world.uTime.value)
+  const time = world.uTime.value
+  start.setXYZW(next, at.x, at.y, at.z, time)
   drift.setXYZW(
     next,
     (Math.random() - 0.5) * spread,
@@ -36,6 +53,14 @@ export function emitGlow(at: Vector3, size: number, color: Color): void {
   tint.setXYZ(next, color.r, color.g, color.b)
   for (const attribute of [start, drift, tint]) attribute.needsUpdate = true
   next = (next + 1) % COUNT
+  const burst = glowBursts[nextBurst]
+  burst.x = at.x
+  burst.y = at.y
+  burst.z = at.z
+  burst.start = time
+  burst.size = size
+  burst.color.copy(color)
+  nextBurst = (nextBurst + 1) % MAX_BURSTS
 }
 
 export function createGlowBurst(): Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -62,7 +87,7 @@ export function createGlowBurst(): Mesh<InstancedBufferGeometry, ShaderMaterial>
       varying vec2 vCorner;
       varying vec3 vLight;
       void main() {
-        float age = (uTime - aStart.w) / ${LIFE.toFixed(1)};
+        float age = (uTime - aStart.w) / ${GLOW_LIFE.toFixed(1)};
         vCorner = position.xy;
         // Thick mucus spreads fast at first, then hangs in the water.
         float spread = 1.0 - exp(-age * 5.0);

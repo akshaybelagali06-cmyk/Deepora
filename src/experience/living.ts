@@ -4,7 +4,10 @@ import type { ModelSpec } from '../models/types'
 import { createActor } from './actor'
 import type { Actor, ActorPlace } from './actor'
 import { createActorUniforms, createCreatureMaterials } from './creatureMaterial'
+import type { ActorUniforms } from './creatureMaterial'
+import { registerBiolum } from './localLights'
 import { createSchool } from './school'
+import { addCreatureShadow } from './shadowCasters'
 
 type Skin = ShaderMaterial | ShaderMaterial[]
 
@@ -16,6 +19,9 @@ export interface Living {
   normalMap: Texture | null
   roughnessMap: Texture | null
   actor: Actor
+  uniforms: ActorUniforms
+  /** Radius of the soft glow this animal casts on nearby surfaces. */
+  glowRadius: number
   /** How far the body is in its second pose, 0 to 1. */
   pose: () => number
   /** Current visibility, 0 to 1. */
@@ -23,6 +29,7 @@ export interface Living {
   /** Dims it, or shows it at once. */
   fadeTo: (goal: number, share: number) => void
   fade: (value: number) => void
+  unregister: () => void
 }
 
 export function bringToLife({
@@ -64,13 +71,15 @@ export function bringToLife({
   mesh.frustumCulled = false
   mesh.rotation.set(0, turn, tilt, 'YXZ')
   body.add(mesh)
-  return {
+  const living: Living = {
     body,
     mesh,
     map,
     normalMap,
     roughnessMap,
     actor: createActor(spec, uniforms, body, place, length),
+    uniforms,
+    glowRadius: Math.min(4.5, Math.max(0.9, length * 1.6)),
     pose: () => uniforms.uPose.value,
     opacity: () => uniforms.uFade.value,
     fadeTo: (goal, share) => {
@@ -80,5 +89,13 @@ export function bringToLife({
     fade: (value) => {
       uniforms.uFade.value = value
     },
+    unregister: () => {},
   }
+  const unregisterBiolum = registerBiolum(living)
+  const unregisterShadow = spec.clear ? () => {} : addCreatureShadow(mesh, uniforms)
+  living.unregister = () => {
+    unregisterBiolum()
+    unregisterShadow()
+  }
+  return living
 }

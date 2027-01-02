@@ -66,6 +66,7 @@ function createMaterial(
   if (options.posed) defines.HAS_POSE = ''
   if (options.map) defines.HAS_MAP = ''
   if (options.map && options.normalMap && options.roughnessMap) defines.DUGONG_SKIN = ''
+  if (options.clear) defines.CLEAR_BODY = ''
   return new ShaderMaterial({
     defines,
     uniforms: {

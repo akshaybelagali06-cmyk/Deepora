@@ -1,5 +1,6 @@
 import { SNOW_ATLAS_GRID } from '../config/underwaterOptics'
 import { WATER_LIGHT_GLSL } from './creatureShaders'
+import { PROCEDURAL_NOISE_GLSL } from './proceduralNoise'
 
 export const FULLSCREEN_VERTEX_SHADER = `
 varying vec2 vUv;
@@ -109,9 +110,13 @@ uniform vec3 uColorDepth4000;
 uniform vec3 uColorHighlight;
 uniform sampler2D uSurfaceNormal;
 uniform sampler2D uDetailNoise;
+uniform vec4 uEffectWeights;
+uniform float uNoiseOctaves;
+uniform float uCausticSamples;
 varying vec3 vWorldPosition;
 varying vec3 vBaseNormal;
 ${CAUSTICS_GLSL}
+${PROCEDURAL_NOISE_GLSL}
 
 void main() {
   vec2 p = vWorldPosition.xz;
@@ -132,7 +137,12 @@ void main() {
     p * 0.23 + vec2(-uTime * 0.021, uTime * 0.013)
   ).xyz * 2.0 - 1.0;
 
-  vec2 detailSlope = normalA.xy * 0.34 + normalB.xy * 0.5 + normalC.xy * 0.2;
+  vec2 micro = vec2(
+    dNoise3(vec3(p * 1.35, uTime * 0.22)),
+    dNoise3(vec3(p * 1.35 + 17.0, uTime * 0.19))
+  ) - 0.5;
+  vec2 detailSlope = normalA.xy * 0.34 + normalB.xy * 0.5 + normalC.xy * 0.2 +
+    micro * mix(0.06, 0.18, clamp(uNoiseOctaves / 4.0, 0.0, 1.0));
   vec3 normal = normalize(
     vec3(baseNormal.x + detailSlope.x, baseNormal.y, baseNormal.z + detailSlope.y)
   );
@@ -142,15 +152,25 @@ void main() {
   vec3 viewDirection = toSurface / max(surfaceDistance, 0.001);
   float viewAlignment = max(dot(normal, viewDirection), 0.0);
   float snellWindow = smoothstep(0.26, 0.72, viewAlignment);
+  float waterFresnel = 0.02 + 0.98 * pow(1.0 - viewAlignment, 5.0);
 
+  // Procedural distortion breaks the baked caustic grid's repeating pattern.
+  float distortion = dFbm2(p * 0.09 + vec2(uTime * 0.01, 0.0), max(uNoiseOctaves, 1.0)) - 0.5;
+  vec2 causticUv = p + vec2(distortion * 2.4, distortion * 1.8);
   float causticA = sampleCaustics(
-    p * 0.062 + vec2(uTime * 0.008, uTime * 0.005)
+    causticUv * 0.062 + vec2(uTime * 0.008, uTime * 0.005)
   );
   float causticB = sampleCaustics(
-    p * 0.041 + vec2(0.31 - uTime * 0.006, 0.57 + uTime * 0.004)
+    causticUv * 0.041 + vec2(0.31 - uTime * 0.006, 0.57 + uTime * 0.004)
   );
-  float caustic = clamp(causticA * 0.64 + causticB * 0.56, 0.0, 1.25);
-  float causticLift = pow(caustic, 1.25);
+  float caustic = causticA * 0.64 + causticB * 0.56;
+  if (uCausticSamples > 1.5) {
+    caustic += sampleCaustics(
+      causticUv * 0.028 - vec2(uTime * 0.004, 0.11 + uTime * 0.003)
+    ) * 0.18;
+  }
+  caustic = clamp(caustic, 0.0, 1.25);
+  float causticLift = pow(caustic, 1.25) * (0.45 + 0.55 * uEffectWeights.x);
 
   // Total internal reflection outside the window carries the deep water colour.
   vec3 reflected = mix(uColorDepth1000, uColorDepth4000, 0.45) *
@@ -164,7 +184,12 @@ void main() {
   );
   vec3 transmitted = skyTone * (0.34 + causticLift * 1.2) + uColorDepth200 * 0.1;
 
-  vec3 color = mix(reflected, transmitted, snellWindow);
+  // Fresnel balance keeps shallow grazing angles more reflective.
+  vec3 color = mix(
+    reflected * (0.9 + 0.25 * waterFresnel),
+    transmitted * (1.0 - 0.22 * waterFresnel),
+    snellWindow
+  );
 
   vec3 sunDirection = normalize(uSunDirection);
   float viewToSun = max(dot(viewDirection, sunDirection), 0.0);

@@ -1,3 +1,5 @@
+import { REFRACTION_DEPTH_RANGE } from '../config/underwaterOptics'
+import { PROCEDURAL_NOISE_GLSL } from './proceduralNoise'
 import { COMMON_GLSL } from './underwaterShaders'
 
 const MAX_VOLUMETRIC_STEPS = 24
@@ -21,8 +23,10 @@ uniform float uMaxDistance;
 uniform float uStepCount;
 uniform float uIntensity;
 uniform float uShafts;
+uniform float uNoiseOctaves;
 varying vec2 vUv;
 ${COMMON_GLSL}
+${PROCEDURAL_NOISE_GLSL}
 
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
@@ -83,6 +87,8 @@ void main() {
       surfacePoint * 0.14 + vec2(uTime * 0.009, -uTime * 0.007)
     ).b;
     shafts *= 0.62 + 0.5 * breakup;
+    float organic = dNoise3(vec3(surfacePoint * 0.09, uTime * 0.07));
+    shafts *= 0.72 + 0.56 * organic;
 
     float vertical = uShafts * exp(-min(belowSurface, 9.0) * 0.12) *
       smoothstep(0.0, 1.2, belowSurface + 0.25);
@@ -95,6 +101,26 @@ void main() {
 
   accumulated *= phase * uIntensity;
   gl_FragColor = vec4(max(accumulated, vec3(0.0)), 1.0);
+}
+`
+
+/** Copies the scene for screen-space refraction, packing linear depth in alpha. */
+export const REFRACTION_COPY_FRAGMENT_SHADER = `
+uniform sampler2D uSceneColor;
+uniform sampler2D uSceneDepth;
+uniform float uNear;
+uniform float uFar;
+varying vec2 vUv;
+${COMMON_GLSL}
+
+void main() {
+  vec4 scene = texture2D(uSceneColor, vUv);
+  float depth = texture2D(uSceneDepth, vUv).x;
+  float linear = linearizeDepth(depth, uNear, uFar);
+  gl_FragColor = vec4(
+    scene.rgb,
+    clamp(linear / ${REFRACTION_DEPTH_RANGE}.0, 0.0, 1.0)
+  );
 }
 `
 

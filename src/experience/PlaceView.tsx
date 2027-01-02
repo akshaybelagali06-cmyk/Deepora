@@ -13,6 +13,7 @@ import type { Living } from './living'
 import { loadModel } from './models'
 import { createPlume } from './plume'
 import { prepare } from './prepare'
+import { addStaticShadow } from './shadowCasters'
 import { world } from './world'
 
 const MAX_FRAME_DELTA = 0.1
@@ -24,6 +25,7 @@ interface Built {
   hunter: Living | null
   /** Fades rocks, wrecks and plumes. Animals fade themselves. */
   fadeTo: (goal: number, share: number) => void
+  cleanups: (() => void)[]
   dispose: () => void
 }
 
@@ -41,8 +43,11 @@ function createBuilt(): Built {
         mesh.visible = fade.value > 0.02
       }
     },
+    cleanups,
     dispose: () => {
       if (built.hunter) world.uHunter.value.w = 0
+      for (const living of built.living) living.unregister()
+      for (const clean of built.cleanups) clean()
       // Drawn once more after this, it would take its memory back.
       built.root.removeFromParent()
       built.root.traverse((object) => {
@@ -53,12 +58,11 @@ function createBuilt(): Built {
         if ('isInstancedMesh' in mesh)
           (mesh as unknown as { dispose: () => void }).dispose()
       })
-      for (const { map, normalMap, roughnessMap } of built.living) {
-        map?.dispose()
-        normalMap?.dispose()
-        roughnessMap?.dispose()
+      for (const living of built.living) {
+        living.map?.dispose()
+        living.normalMap?.dispose()
+        living.roughnessMap?.dispose()
       }
-      for (const clean of cleanups) clean()
     },
   }
   return built
@@ -80,6 +84,7 @@ async function addGround(built: Built, place: Place, feet: Vector3, size: number
   mesh.renderOrder = feet.y - 1
   built.root.add(mesh)
   built.still.push(mesh)
+  built.cleanups.push(addStaticShadow(mesh))
 }
 
 async function addProp(built: Built, prop: Prop, feet: Vector3) {
@@ -95,6 +100,7 @@ async function addProp(built: Built, prop: Prop, feet: Vector3) {
     mesh.renderOrder = feet.y - 0.5
     built.root.add(mesh)
     built.still.push(mesh)
+    built.cleanups.push(addStaticShadow(mesh))
     return
   }
   // Swimmers find their own way; everything else keeps the turn it was given.

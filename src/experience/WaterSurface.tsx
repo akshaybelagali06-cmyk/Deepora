@@ -31,6 +31,7 @@ export function WaterSurface({ textures }: WaterSurfaceProps) {
   const materialRef = useRef<ShaderMaterial>(null)
   const uniforms = useMemo(
     () => ({
+      ...world,
       uTime: world.uTime,
       uExtinction: world.uExtinction,
       uCameraPosition: { value: new Vector3() },

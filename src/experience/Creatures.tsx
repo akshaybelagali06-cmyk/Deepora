@@ -104,7 +104,9 @@ function meetable(
   }
 }
 
-function disposeOf({ living: { mesh, map, normalMap, roughnessMap } }: Met) {
+function disposeOf({ living }: Met) {
+  const { mesh, map, normalMap, roughnessMap } = living
+  living.unregister()
   mesh.geometry.dispose()
   for (const material of [mesh.material].flat()) material.dispose()
   if ('isInstancedMesh' in mesh) mesh.dispose()

@@ -13,3 +13,12 @@ export const SURFACE_EDGE_EXPANSION = 1.9
 export const EXTINCTION_RGB: readonly [number, number, number] = [0.085, 0.034, 0.024]
 export const MAX_VOLUMETRIC_DISTANCE = 34
 export const SNOW_ATLAS_GRID = 4
+
+/** Fixed upper bounds shared by shader loops and the CPU light pool. */
+export const MAX_LOCAL_LIGHTS = 6
+export const MAX_CAUSTIC_SAMPLES = 3
+export const MAX_SHADOW_TAPS = 12
+/** Screen-space refraction stores linear depth up to this range in alpha. */
+export const REFRACTION_DEPTH_RANGE = 80
+/** Index of refraction of seawater, used for the surface Fresnel term. */
+export const WATER_IOR = 1.33
